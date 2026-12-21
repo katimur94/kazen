@@ -213,6 +213,16 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 @keyframes drop{to{transform:translate(-50%,-50%) scale(5);opacity:0}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.levels .bar i{width:var(--w)}.stroke path{stroke-dashoffset:0}}
+@media(max-width:420px){nav .links a[href="#welt"]{display:none}nav .wrap{gap:6px}nav .links{gap:8px}nav .links a{font-size:14px}nav .logo{font-size:18px}nav .logo .stempel{width:26px;height:26px;font-size:15px;margin-left:5px}}
+.teaser{padding:56px 0}
+.teaser-a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;text-decoration:none;border:2px solid var(--ink);padding:22px 26px;border-radius:3px;transition:transform .3s,background .3s}
+.teaser-a:hover,.teaser-a:focus-visible{transform:translateY(-3px);background:color-mix(in srgb,var(--red) 10%,transparent);outline:none}
+.teaser .tk{font-family:"Yuji Boku",serif;font-size:64px;line-height:1;color:var(--red)}
+.teaser small{display:block;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--ink2)}
+.teaser b{display:block;font-family:"Yuji Boku",serif;font-weight:400;font-size:clamp(28px,4vw,40px);line-height:1.1}
+.teaser em{font-style:normal;color:var(--ink2)}
+.teaser .pf{font-size:36px;transition:transform .3s}.teaser-a:hover .pf{transform:translateX(6px)}
+@media(max-width:520px){.teaser-a{grid-template-columns:auto minmax(0,1fr);padding:18px}.teaser .pf{display:none}.teaser .tk{font-size:48px}}
 </style>
 </head>
 <body>
@@ -224,7 +234,7 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 <canvas id="sakura" aria-hidden="true"></canvas>
 <nav><div class="wrap">
 <a class="logo" href="#top">KAZEN<span class="stempel">風</span></a>
-<div class="links"><a href="#folgen">Folgen</a><a href="#figuren">Figuren</a><a href="#welt">Welt</a></div>
+<div class="links"><a href="#folgen">Folgen</a><a href="#figuren">Figuren</a><a href="#welt">Welt</a><a href="entstehung.html">Entstehung</a></div>
 <button class="bluete" id="bluete" aria-pressed="true" aria-label="Kirschblüten an oder aus" title="Kirschblüten an/aus"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><path transform="rotate(0)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(72)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(144)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(216)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(288)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><circle r="1.6" fill="#fff8"/></g></svg></button>
 </div></nav>
 
@@ -297,6 +307,7 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 </div>
 </section>
 
+<section class="teaser"><div class="wrap"><a href="entstehung.html" class="teaser-a"><span class="tk">創</span><span><small>Making-of</small><b>So entsteht KAZEN</b><em>Ideen, Benchmarks, Kosten, Fehler und Prompts. Offen erzählt, zum Nachmachen.</em></span><span class="pf">→</span></a></div></section>
 </main>
 
 <footer><div class="wrap">
