@@ -7,6 +7,7 @@
 <meta name="description" content="Das KAZEN-Spiel im Browser: Verteidige mit Kai den Strand von Hōrai gegen Splitterkrabben und Kolosse. Am Handy und am PC.">
 <meta name="claude:search" content="KAZEN – Strand von Hōrai ist ein Actionspiel im Browser mit Blick schräg von oben. Man steuert Kai unter dem roten Glutmond am Strand, kämpft mit Kombos, Luftschlägen, Steinfaust, schwarzen Blitzen und der Kaze-Form gegen Splitterkrabben und einarmige Kolosse und wählt nach jeder Welle eine Verbesserung. Mit Mira und Gen am Lagerfeuer. Spielbar mit Tastatur oder Touch.">
 <meta property="og:title" content="KAZEN – Strand von Hōrai"><meta property="og:description" content="Das Spiel zur Anime-Serie. Direkt im Browser."><meta property="og:image" content="vorschau.jpg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="KAZEN">
 <meta name="theme-color" content="#120f18">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -68,10 +69,6 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 #stick{position:fixed;left:calc(26px + var(--l));bottom:calc(30px + var(--u));width:120px;height:120px;border-radius:50%;border:2px solid #efe7d655;background:#0d0a0c40;pointer-events:none;opacity:.6}#stick.an{opacity:1}
 #knauf{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#efe7d6c0}
 .tb{position:fixed;border-radius:50%;border:0;padding:0;box-shadow:0 0 0 2px #efe7d6aa;transition:transform .08s;font:700 14px/1 "Zen Kaku Gothic New",sans-serif}
-#bSchlag{right:calc(18px + var(--r));bottom:calc(26px + var(--u));width:92px;height:92px;background:#c8402ccc;font-size:17px}
-#bSchwer{right:calc(118px + var(--r));bottom:calc(16px + var(--u));width:68px;height:68px;background:#8a5a32cc}
-#bSprung{right:calc(22px + var(--r));bottom:calc(126px + var(--u));width:68px;height:68px;background:#3b5a7acc}
-#bRolle{right:calc(106px + var(--r));bottom:calc(94px + var(--u));width:62px;height:62px;background:#0d0a0cb0}
 .touch #skills{left:auto;translate:none;right:calc(18px + var(--r));bottom:calc(212px + var(--u));gap:12px}
 .touch .sk{width:54px;height:54px}.touch .sk .k{font-size:27px;line-height:54px}.touch .sk em{display:none}
 .touch #rede{bottom:auto;top:26%;font-size:14px;width:max-content;max-width:84vw}.touch #spruch{font-size:25px;top:calc(92px + var(--o))}
@@ -109,6 +106,36 @@ body.film #hud,body.film #info,body.film #skills,body.film #touch,body.film #eck
 @media(max-width:620px){#bild{width:50px;height:50px}#balken{width:38vw}.strich{height:18px}#boss{top:calc(66px + var(--o));width:56vw}#info b{font-size:26px}.karte{width:min(300px,84vw);grid-template-columns:62px 1fr;justify-items:start;text-align:left;padding:12px 14px;column-gap:12px}.karte i{grid-row:span 2;font-size:48px}#karten{flex-direction:column;align-items:center;gap:10px}#combo{top:calc(124px + var(--o))}#cz{font-size:42px}.touch #spruch{top:calc(122px + var(--o));font-size:23px}#anleitung td{padding:4px 8px;font-size:14px}}
 @media(max-height:480px){#titel h1{font-size:70px}#titel h2{font-size:24px}.karte{padding:10px}.karte i{font-size:38px}.touch #rede{top:auto;bottom:12px;max-width:44vw}#combo{top:96px}#anleitung h3{font-size:30px}#anleitung td{padding:2px 10px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+/* Bediener am Handy: Knoepfe liegen im Bogen um den Schlagknopf */
+.nurhandy{display:none}.touch .nurhandy{display:flex}
+.touch{--g:1;--mx:calc(66px*var(--g) + 10px);--my:calc(62px*var(--g) + 6px)}
+.touch .tb,.touch .sk{position:fixed;left:auto;translate:none;border:0;padding:0;border-radius:50%;color:var(--papier);background:radial-gradient(circle at 50% 28%,#3b3340b0,#0d0a0ca8 72%);box-shadow:inset 0 0 0 1.5px #efe7d6a0,0 3px 14px #0007;transition:transform .09s cubic-bezier(.2,1.6,.4,1),filter .15s,box-shadow .2s;overflow:visible}
+.touch .tb{width:calc(62px*var(--g));height:calc(62px*var(--g))}.touch .sk{width:calc(54px*var(--g));height:calc(54px*var(--g))}
+.touch .tb,.touch .sk{right:calc(var(--mx) + var(--r) + var(--x)*var(--g)*1px - var(--h)*var(--g)*1px);bottom:calc(var(--my) + var(--u) + var(--y)*var(--g)*1px - var(--h)*var(--g)*1px)}
+.touch.links .tb,.touch.links .sk{right:auto;left:calc(var(--mx) + var(--l) + var(--x)*var(--g)*1px - var(--h)*var(--g)*1px)}
+.touch #bSchlag{--x:0;--y:0;--h:46;width:calc(92px*var(--g));height:calc(92px*var(--g));background:radial-gradient(circle at 50% 26%,#f0644ae0,#a82c1cd8 74%);box-shadow:inset 0 0 0 2px #ffd9c8c0,0 0 0 5px #c8402c38,0 4px 18px #0008}
+.touch #bRolle{--x:93;--y:-12;--h:31}.touch #bSchwer{--x:76;--y:55;--h:31}.touch #bSprung{--x:12;--y:93;--h:31}
+.touch #s1{--x:163;--y:28;--h:27}.touch #s2{--x:141;--y:88;--h:27}.touch #s3{--x:86;--y:135;--h:27}
+.touch .tb svg{width:52%;height:52%;display:block;margin:auto;filter:drop-shadow(0 1px 2px #0009)}.touch #bSchlag svg{width:56%;height:56%}
+.touch .tb em{position:absolute;left:50%;bottom:-3px;translate:-50% 0;font:700 10px/1 "Zen Kaku Gothic New",sans-serif;opacity:.85;text-shadow:0 1px 3px #000,0 0 3px #000}.touch #bSchlag em{display:none}
+.touch #skills{position:static;opacity:1}body.touch:not(.spielt) #skills{display:none}
+.touch .sk::before{inset:2px}.touch .sk .k{font-size:calc(27px*var(--g));line-height:calc(54px*var(--g));color:#f6efdf}
+.touch .sk::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(var(--sf,#9fd0ff) calc((1 - var(--cd))*360deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 0);mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 0)}
+.touch #s1{--sf:#e9d7a8}.touch #s2{--sf:#a9b8ff}.touch #s3{--sf:var(--kaze)}
+.touch .sk.an{background:radial-gradient(circle at 50% 28%,#fff8,var(--kaze) 70%);box-shadow:inset 0 0 0 1.5px #fff,0 0 22px 3px var(--kaze)}
+.touch .druck{transform:scale(.9)!important;filter:brightness(1.55)}
+.touch #feld{top:12%;width:50%}.touch.links #feld{left:auto;right:0}
+.touch #stick{width:120px;height:120px;border:0;color:#efe7d6;background:radial-gradient(circle,#0d0a0c70 0 55%,#0d0a0c30 100%);box-shadow:inset 0 0 0 1.5px #efe7d650;opacity:.45;transition:opacity .2s,box-shadow .2s;left:calc(30px + var(--l));bottom:calc(26px + var(--u))}.touch.links #stick{left:auto;right:calc(30px + var(--r))}
+.touch #stick.an{opacity:1}.touch #stick.renn{box-shadow:inset 0 0 0 2.500px var(--kaze),0 0 18px #4fa8ff70}.touch #stick svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.touch #knauf{left:34px;top:34px;width:52px;height:52px;background:radial-gradient(circle at 45% 32%,#fffaf0,#c9bfa8 78%);box-shadow:0 3px 12px #0009}
+.wahlen{gap:10px;flex-wrap:wrap;justify-content:center;margin:2px 0 18px}.wahlen button{border:0;background:#efe7d61c;border-radius:4px;padding:10px 16px;min-width:128px;color:var(--papier);touch-action:auto}.wahlen span{display:block;font-size:13px;opacity:.75}.wahlen b{font:400 20px/1.2 "Yuji Boku",serif}
+#dreh{z-index:40;background:#0c0912f5}#dreh svg{width:130px;height:130px;color:var(--papier)}.tel{transform-origin:60px 60px;animation:drehen 2.6s infinite cubic-bezier(.6,0,.3,1)}@keyframes drehen{0%,18%{transform:rotate(0)}55%,88%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(orientation:portrait){.touch #s1{--x:128;--y:104}.touch #s2{--x:75;--y:150}.touch #s3{--x:8;--y:167}.touch #bRolle{--x:94;--y:-10}}
+@media(orientation:landscape) and (max-height:520px){#bild{width:50px;height:50px}#balken{width:min(230px,26vw)}.strich{height:17px}.strich.klein{height:10px}#steinzahl{left:62px;top:calc(100% - 6px);font-size:11px}#hud{top:calc(8px + var(--o))}#info{top:calc(50px + var(--o));display:flex;gap:10px;align-items:baseline}#info b{font-size:24px}#info small{display:inline}#ecke button{width:36px;height:36px}#boss{top:calc(8px + var(--o));left:53%;width:32vw}#boss span{font-size:16px}#boss .strich{height:13px}.touch #combo{top:calc(82px + var(--o))}#cz{font-size:40px}#combo small{font-size:11px}#banner{top:16%}#banner b{font-size:46px}#zahlen div{font-size:20px}#zahlen .gross{font-size:29px}#zahlen .riss,#zahlen .weh{font-size:24px}
+.touch #spruch{top:calc(72px + var(--o));font-size:22px}.touch #rede{top:auto;bottom:calc(10px + var(--u));max-width:38vw;font-size:13px;padding:6px 12px}
+.mitte{padding:10px}.mitte h3{font-size:34px;margin:0 0 2px}.mitte p{margin:0 0 6px;font-size:14px}#karten{gap:12px;margin-top:2px;flex-direction:row;flex-wrap:nowrap}.karte{width:min(210px,28vw);padding:10px 10px 14px;display:grid;grid-template-columns:none;justify-items:center;text-align:center;gap:3px}.karte i{font-size:44px;grid-row:auto}.karte b{font-size:20px}.karte span{font-size:13px}.btn{min-height:46px;font-size:23px;padding:0 30px}.leise{padding:8px 0}
+#lager{padding:calc(8px + var(--o)) calc(22px + var(--r)) calc(6px + var(--u)) calc(22px + var(--l))}#lager h3{font-size:32px}#lagerliste{padding:8px 0;gap:10px 18px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}#lagerliste h4{font-size:24px}#lagerliste p{min-height:0;margin-bottom:7px;font-size:13px}.ware{padding:7px 11px;margin-bottom:6px;grid-template-columns:36px minmax(0,1fr) auto}.ware i{font-size:30px}.ware b{font-size:18px}.ware span{font-size:12.500px}
+#titel{padding-bottom:calc(16px + var(--u));padding-left:calc(26px + var(--l))}#titel h1{font-size:82px}#titel h2{font-size:25px;margin:2px 0 4px}#titel p{font-size:14px;margin-bottom:10px;max-width:27em}#titel small{margin-top:2px!important}#dreh svg{width:80px;height:80px}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 </head>
@@ -120,7 +147,7 @@ body.film #hud,body.film #info,body.film #skills,body.film #touch,body.film #eck
 <div id="combo"><span id="cz">0</span><small>Treffer</small></div>
 <div id="spruch"></div><div id="banner"><b></b><span></span></div><div id="rede"></div>
 <div id="feld"></div>
-<div id="touch"><div id="stick"><div id="knauf"></div></div><button class="tb" id="bRolle">Rolle</button><button class="tb" id="bSprung">Sprung</button><button class="tb" id="bSchwer">Schwer</button><button class="tb" id="bSchlag">Schlag</button></div>
+<div id="touch"><div id="stick"><svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M54 13l6-6 6 6M54 107l6 6 6-6M13 54l-6 6 6 6M107 54l6 6-6 6"/></g></svg><div id="knauf"></div></div><button class="tb" id="bRolle" aria-label="Rolle"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M39 24a15 15 0 1 1-5-11.200"/><path d="M35 5v8.500h-8.500"/><path d="M24 17a7 7 0 1 0 7 7"/></g></svg><em>Rolle</em></button><button class="tb" id="bSprung" aria-label="Sprung"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l12-12 12 12M12 37l12-12 12 12"/></g></svg><em>Sprung</em></button><button class="tb" id="bSchwer" aria-label="Schwer"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5v17M13 12l11 11 11-11"/><path d="M8 33h32M15 40l4-7M33 40l-4-7M24 42v-9"/></g></svg><em>Schwer</em></button><button class="tb" id="bSchlag" aria-label="Schlag"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 23v-6a3.600 3.600 0 0 1 7.200 0v-2.500a3.600 3.600 0 0 1 7.200 0v1a3.600 3.600 0 0 1 7.200 0v2.500a3.300 3.300 0 0 1 5.400 2.600V28c0 7-5 12-12.500 12S13 36 12 30z"/><path d="M19.200 17v5M26.400 17v5M33.600 18.500v4M12 25c5 2.500 9 2 12-.5 2.500 1.500 2.500 5-1 7"/></g></svg><em>Schlag</em></button></div>
 <div id="skills"><button class="sk" id="s1" aria-label="Steinfaust"><span class="k">石</span><em>E Steinfaust</em></button><button class="sk" id="s2" aria-label="Schwarzer Donner"><span class="k">雷</span><em>R Donner</em></button><button class="sk" id="s3" aria-label="Kaze entfesseln"><span class="k">風</span><em>Q Kaze</em></button></div>
 <div id="ecke">
 <button id="bTon" aria-label="Ton"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="an" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/><path class="stumm" d="M17 9l5 6M22 9l-5 6"/></svg></button>
@@ -130,21 +157,22 @@ body.film #hud,body.film #info,body.film #skills,body.film #touch,body.film #eck
   <h1>KAZEN</h1><h2>Strand von Hōrai</h2>
   <p>Der Glutmond steht über dem Meer, und aus der Brandung kriechen Splitterkrabben. Halte den Strand, bis der Windfänger fertig ist.</p>
   <div class="reihe"><button id="start" class="btn" disabled>Lädt …</button><button class="leise zumlager">Lager</button><button class="leise" id="zeigAnleitung">Steuerung und Kombos</button><a class="leise" id="zurSeite" href="../">Zur Website</a><span id="titelrekord"></span></div>
-  <small style="opacity:.6;margin-top:10px">Fassung 5</small>
+  <small style="opacity:.6;margin-top:10px">Fassung 6</small>
   <div id="ladebalken"><div id="lade"></div></div>
 </div>
+<div id="dreh" class="blatt mitte"><svg viewBox="0 0 120 120" aria-hidden="true"><g class="tel"><rect x="38" y="16" width="44" height="88" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M54 94h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g></svg><h3>Dreh dein Handy</h3><p>Quer hast du viel mehr Strand im Blick und beide Daumen frei.</p><button id="drehEgal" class="leise">Trotzdem hochkant spielen</button></div>
 <div id="kino"><b id="kinon"></b><span id="kinou"></span></div>
 <div id="wahl" class="blatt mitte"><h3 id="wahltitel">Welle überstanden</h3><p id="wahltext"></p><div id="karten"></div></div>
 <div id="lager" class="blatt"><header><h3>Lager</h3><div class="geld"><i></i><b id="lagergeld">0</b> Splitter</div></header><div id="lagerliste"></div><footer><button id="lagerzu" class="leise">Zurück</button><button id="lagerlos" class="btn">Kämpfen</button></footer></div>
-<div id="pause" class="blatt mitte"><h3>Pause</h3><p>Der Strand wartet.</p><button id="bWeiter" class="btn">Weiter</button><a class="leise" href="../">Zur Website</a></div>
+<div id="pause" class="blatt mitte"><h3>Pause</h3><p>Der Strand wartet.</p><div class="wahlen nurhandy"><button data-e="gross"><span>Knöpfe</span><b></b></button><button data-e="links"><span>Schlaghand</span><b></b></button><button data-e="vib"><span>Vibration</span><b></b></button></div><button id="bWeiter" class="btn">Weiter</button><a class="leise" href="../">Zur Website</a></div>
 <div id="ende" class="blatt mitte"><h3 id="endtitel">Der Strand ist gefallen</h3><p id="endtext"></p><p id="endrekord" class="k" style="font-size:26px"></p><p id="endgeld"></p><div class="reihe" style="justify-content:center"><button class="btn zumlager">Zum Lager</button><button id="nochmal" class="btn">Noch einmal</button></div><a class="leise" href="../">Zur Website</a></div>
 <div id="anleitung" class="blatt mitte"><h3>Steuerung</h3>
 <table>
 <tr class="nurtaste"><td>W A S D</td><td>Laufen, mit Umschalt rennen</td></tr><tr class="nurtaste"><td>J oder Linksklick</td><td>Schlag (halten schlägt weiter)</td></tr><tr class="nurtaste"><td>K oder Rechtsklick</td><td>Schwerer Schlag</td></tr><tr class="nurtaste"><td>Leertaste, L</td><td>Sprung (zweimal), Rolle</td></tr>
-<tr class="nurtouch"><td>Linker Daumen</td><td>Laufen, ganz außen halten zum Rennen</td></tr>
+<tr class="nurtouch"><td>Steuerkreis</td><td>Laufen, bis zum Rand ziehen zum Rennen</td></tr><tr class="nurtouch"><td>Daumen gleiten lassen</td><td>Von Knopf zu Knopf wischen löst den nächsten Schlag aus</td></tr>
 <tr><td>Schlag ×4</td><td>Faust, Faust, Drehtritt, Steinschlag</td></tr><tr><td>Schlag, Schlag, Schwer</td><td>Aufwärtshaken, danach in der Luft weiterschlagen</td></tr><tr><td>Schwer ×3</td><td>Rundschläge und Erdspalter</td></tr><tr><td>Rennen + Schlag</td><td>Windtritt</td></tr><tr><td>Rennen + Schwer</td><td>Sturmangriff</td></tr><tr><td>In der Luft: Schwer</td><td>Sturzschlag</td></tr><tr><td>Auf Scheren oder Beine schlagen</td><td>Sie reißen ab, der Gegner wird schwächer</td></tr><tr><td>Schlag bei Glut oder losen Teilen</td><td>Du schleuderst sie auf die Gegner</td></tr><tr><td>Kaze und Skills</td><td>Lassen Kai versteinern: stärker, aber langsamer. Bei 100 % ist es vorbei</td></tr><tr><td>Rolle im letzten Moment</td><td>Windschritt: die Zeit wird langsam</td></tr><tr><td>石 雷 風</td><td>Steinfaust, Schwarzer Donner, Kaze (bei voller Leiste)</td></tr>
 </table><button id="zuAnleitung" class="btn">Zurück</button></div>
 <script>document.getElementById('zeigAnleitung').onclick=function(){document.getElementById('anleitung').classList.add('an')};document.getElementById('zuAnleitung').onclick=function(){document.getElementById('anleitung').classList.remove('an')};</script>
-<script type="module" src="./js5/main.js"></script>
+<script type="module" src="./js6/main.js"></script>
 </body>
 </html>

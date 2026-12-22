@@ -31,15 +31,22 @@ const touchAn = () => document.body.classList.add('touch'); if (matchMedia('(poi
 const stab = { id: null, x: 0, y: 0, ox: 0, oy: 0 }; const st = $('stick'), kn = $('knauf'), feld = $('feld'); let schlagHalt = false, sprungHalt = false;
 feld.addEventListener('pointerdown', e => { if (stab.id !== null) return; stab.id = e.pointerId; feld.setPointerCapture(e.pointerId); stab.ox = e.clientX; stab.oy = e.clientY; st.style.left = e.clientX - 60 + 'px'; st.style.top = e.clientY - 60 + 'px'; st.style.bottom = 'auto'; st.classList.add('an'); stab.x = stab.y = 0; kn.style.transform = ''; e.preventDefault(); });
 feld.addEventListener('pointermove', e => { if (e.pointerId !== stab.id) return; let x = e.clientX - stab.ox, y = e.clientY - stab.oy; const l = Math.hypot(x, y), R = 52; if (l > R) { const zieh = l - R; if (zieh > 14) { stab.ox += x / l * (zieh - 14); stab.oy += y / l * (zieh - 14); st.style.left = stab.ox - 60 + 'px'; st.style.top = stab.oy - 60 + 'px'; } x *= R / l; y *= R / l; } stab.x = x / R; stab.y = y / R; kn.style.transform = `translate(${x}px,${y}px)`; });
-const los = e => { if (e.pointerId !== stab.id) return; stab.id = null; stab.x = stab.y = 0; kn.style.transform = ''; st.classList.remove('an'); st.removeAttribute('style'); }; feld.addEventListener('pointerup', los); feld.addEventListener('pointercancel', los);
-for (const [id, k] of [['bSchlag', 'J'], ['bSchwer', 'K'], ['bSprung', 'sprung'], ['bRolle', 'rolle'], ['s1', 's1'], ['s2', 's2'], ['s3', 's3']]) {
-  const b = $(id); b.addEventListener('pointerdown', e => { E[k] = 1; b.classList.add('druck'); if (k === 'J') schlagHalt = true; if (k === 'sprung') sprungHalt = true; e.preventDefault(); });
-  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { b.classList.remove('druck'); if (k === 'J') schlagHalt = false; if (k === 'sprung') sprungHalt = false; });
-}
+const los = e => { if (e.pointerId !== stab.id) return; stab.id = null; stab.x = stab.y = 0; kn.style.transform = ''; st.classList.remove('an', 'renn'); st.removeAttribute('style'); }; feld.addEventListener('pointerup', los); feld.addEventListener('pointercancel', los);
+// Knoepfe: tippen, halten oder von einem zum naechsten gleiten
+const KNOPF = { bSchlag: 'J', bSchwer: 'K', bSprung: 'sprung', bRolle: 'rolle', s1: 's1', s2: 's2', s3: 's3' }, finger = new Map();
+const WAHL = { gross: 1, links: 0, vib: 1 }; try { Object.assign(WAHL, JSON.parse(localStorage.getItem('kazen_steuerung') || '{}')); } catch { }
+const TEXT = { gross: ['Klein', 'Normal', 'Groß'], links: ['Rechts', 'Links'], vib: ['Aus', 'An'] };
+function wahlAn() { document.body.style.setProperty('--g', [.86, 1, 1.15][WAHL.gross]); document.body.classList.toggle('links', !!WAHL.links); Z.vib = WAHL.vib; for (const b of document.querySelectorAll('.wahlen button')) b.lastElementChild.textContent = TEXT[b.dataset.e][WAHL[b.dataset.e]]; }
+for (const b of document.querySelectorAll('.wahlen button')) b.onclick = () => { const e = b.dataset.e; WAHL[e] = (WAHL[e] + 1) % TEXT[e].length; try { localStorage.setItem('kazen_steuerung', JSON.stringify(WAHL)); } catch { } wahlAn(); }; wahlAn();
+const runter = (pid, id) => { finger.set(pid, id); const k = KNOPF[id]; E[k] = 1; $(id).classList.add('druck'); if (k === 'J') schlagHalt = true; if (k === 'sprung') sprungHalt = true; if (WAHL.vib && istTouch() && navigator.vibrate) navigator.vibrate(id === 'bSchlag' ? 7 : 12); };
+const hoch = pid => { const id = finger.get(pid); if (!id) return; finger.delete(pid); if ([...finger.values()].includes(id)) return; $(id).classList.remove('druck'); if (KNOPF[id] === 'J') schlagHalt = false; if (KNOPF[id] === 'sprung') sprungHalt = false; };
+for (const id in KNOPF) $(id).addEventListener('pointerdown', e => { if (e.target.hasPointerCapture?.(e.pointerId)) e.target.releasePointerCapture(e.pointerId); runter(e.pointerId, id); e.preventDefault(); });
+addEventListener('pointermove', e => { if (!finger.has(e.pointerId)) return; const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tb,.sk')?.id; if (id && id !== finger.get(e.pointerId)) { hoch(e.pointerId); runter(e.pointerId, id); } });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => hoch(e.pointerId));
 let voll = 0;
 function eingabe(dt) {
   const x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
-  if (stab.id !== null) { ein.set(stab.x, 0, stab.y); if (ein.length() < .16) ein.set(0, 0, 0); voll = ein.length() > .95 ? voll + dt : 0; P.renn = voll > .28; }
+  if (stab.id !== null) { ein.set(stab.x, 0, stab.y); if (ein.length() < .16) ein.set(0, 0, 0); const l = ein.length(); if (l > .16) ein.multiplyScalar(Math.min(1, (l - .1) / .72) / l); voll = l > .9 ? voll + dt : l < .72 ? 0 : voll; P.renn = voll > .12; st.classList.toggle('renn', P.renn); }
   else { ein.set(x, 0, y); if (x || y) ein.normalize(); P.renn = !!(keys.ShiftLeft || keys.ShiftRight); }
   E.halt = maus || keys.KeyJ || schlagHalt ? 1 : 0; E.haltSprung = keys.Space || sprungHalt ? 1 : 0;
 }
@@ -104,7 +111,13 @@ function lagerAuf() { tonStart(); musik('ruhe'); zeigeLager(() => schiffBau(schi
 function vorbei() { lauf = 'ende'; buchen(); $('endtitel').textContent = P.versteint ? 'Kai ist zu Stein geworden' : 'Der Strand ist gefallen'; $('endgeld').textContent = lagerDaten.s + ' Splitter im Lager'; const w = S.welle - 1, neu = S.welle > rekord; if (neu) { rekord = S.welle; try { localStorage.setItem('kazen_rekord', rekord); } catch { } } $('endtext').textContent = `Du bist bis Welle ${S.welle} gekommen, hast ${S.getoetet} Gegner zerschlagen, ${S.abgerissen} Gliedmaßen abgerissen und ${S.splitter} Splitter gesammelt.`; $('endrekord').textContent = neu ? 'Neuer Rekord!' : 'Dein Rekord: Welle ' + rekord; $('ende').classList.add('an'); document.body.classList.remove('spielt'); musik('ruhe'); }
 function pause() { if (lauf !== 'spiel') return; lauf = 'pause'; $('pause').classList.add('an'); } function weiter() { if (lauf !== 'pause') return; lauf = 'spiel'; $('pause').classList.remove('an'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('start').onclick = neustart; $('nochmal').onclick = neustart; for (const b of document.querySelectorAll('.zumlager')) b.onclick = lagerAuf; $('lagerzu').onclick = () => $('lager').classList.remove('an'); $('lagerlos').onclick = neustart; $('bPause').onclick = pause; $('bWeiter').onclick = weiter; function tonKnopf() { const a = tonSchalter(); $('bTon').classList.toggle('aus', !a); } $('bTon').onclick = tonKnopf; $('bTon').classList.toggle('aus', !tonAn());
+// Querformat: wo der Browser es kann, dreht er selbst, sonst hilft ein Hinweis
+let drehEgal = false; const istTouch = () => document.body.classList.contains('touch'), hochkant = () => istTouch() && innerHeight > innerWidth;
+async function quer() { if (!istTouch()) return; try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { } }
+function drehPruefen() { const z = hochkant() && !drehEgal && (lauf === 'spiel' || lauf === 'dreh'); if (z && lauf === 'spiel') lauf = 'dreh'; else if (!z && lauf === 'dreh') lauf = 'spiel'; $('dreh').classList.toggle('an', z); }
+addEventListener('resize', () => setTimeout(drehPruefen, 60)); $('drehEgal').onclick = () => { drehEgal = true; drehPruefen(); };
+const los2 = () => { quer(); neustart(); setTimeout(drehPruefen, 650); };
+$('start').onclick = los2; $('nochmal').onclick = los2; for (const b of document.querySelectorAll('.zumlager')) b.onclick = lagerAuf; $('lagerzu').onclick = () => $('lager').classList.remove('an'); $('lagerlos').onclick = los2; $('bPause').onclick = pause; $('bWeiter').onclick = weiter; function tonKnopf() { const a = tonSchalter(); $('bTon').classList.toggle('aus', !a); } $('bTon').onclick = tonKnopf; $('bTon').classList.toggle('aus', !tonAn());
 const vb = $('bVoll'); if (document.documentElement.requestFullscreen) vb.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => { }); }; else vb.style.display = 'none';
 // ---------- Kamera ----------
 const kv = V3(), kz = V3(), kx = V3();
@@ -130,8 +143,8 @@ function kamera(dt) {
 export function schritt(dt) {
   Z.zeit += dt; let f = 1; if (Z.stopp > 0) { Z.stopp -= dt; f = .03; } else if (Z.lupe > 0) { Z.lupe -= dt; f = Z.lupe > .18 ? Z.lupeF : lerp(1, Z.lupeF, Z.lupe / .18); } const ld = dt * f;
   if (lauf === 'spiel' || lauf === 'ende') { if (lauf === 'spiel' && kino.t <= .2) eingabe(dt); else { ein.set(0, 0, 0); for (const k in E) E[k] = 0; } const n = ld > .02 ? 2 : 1; for (let i = 0; i < n; i++) { kaiUpdate(ld / n, dt / n); gegnerUpdate(ld / n); } if (lauf === 'spiel') { wellen(ld); if (P.st === 'tot' && P.t > 1.7) vorbei(); } }
-  else if (lauf !== 'pause') { ein.set(0, 0, 0); kaiUpdate(dt, dt); gegnerUpdate(dt); }
-  if (lauf !== 'pause') { freundUpdate(lauf === 'spiel' ? ld : dt, lauf === 'spiel' && P.st !== 'tot'); npcUpdate(ld); weltUpdate(dt, lauf === 'titel' ? P.pos : kam.ziel); fxUpdate(f < .1 ? dt * .35 : f < 1 ? dt * Math.max(f, .4) : dt); kamera(dt); }
+  else if (lauf !== 'pause' && lauf !== 'dreh') { ein.set(0, 0, 0); kaiUpdate(dt, dt); gegnerUpdate(dt); }
+  if (lauf !== 'pause' && lauf !== 'dreh') { freundUpdate(lauf === 'spiel' ? ld : dt, lauf === 'spiel' && P.st !== 'tot'); npcUpdate(ld); weltUpdate(dt, lauf === 'titel' ? P.pos : kam.ziel); fxUpdate(f < .1 ? dt * .35 : f < 1 ? dt * Math.max(f, .4) : dt); kamera(dt); }
   const e = ende.uniforms; e.uZeit.value = Z.zeit; e.uWeh.value = damp(e.uWeh.value, P.hp > 0 && P.hp / K.maxhp < .28 && lauf === 'spiel' ? .3 + Math.sin(Z.zeit * 5) * .08 : 0, 4, dt); e.uBlitz.value = Z.blitz * .3; e.uZug.value = damp(e.uZug.value, P.st === 'faust' && P.t > .3 ? .09 : P.st === 'ausbruch' && P.hi ? .06 : Z.lupe > .1 && Z.lupeF < .3 ? .05 : 0, 14, dt); e.uKaze.value = damp(e.uKaze.value, P.modus > 0 && K.stufe === 0 ? .2 : 0, 5, dt);
   anzeigeUpdate(dt, P, K, S, '#' + STUFEN[K.stufe].col.toString(16).padStart(6, '0')); if (P.hp > 0 && P.hp / K.maxhp < .28 && lauf === 'spiel') { ruheT -= dt; if (ruheT <= 0) { ruheT = 1.1; ton('herz', .7); } }
   zeichne();

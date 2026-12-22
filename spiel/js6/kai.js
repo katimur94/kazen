@@ -114,7 +114,7 @@ export function schaden(d, von, wucht = 1) {
   if (P.st === 'rolle' && P.t < K.perfekt + .1) { if (!P.perf) { P.perf = 1; zeitlupe(.75, .28); P.en = Math.min(100, P.en + 22); P.stein = Math.max(0, P.stein - 2); if (K.konter) P.konter = 2.6; spruch('Windschritt', 1); ton('glocke', .25, 1.6); fx(B.ring, P.pos.x, 1, P.pos.z, { col: 0xbfe8ff, hell: 2, s0: .5, s1: 5, life: .4 }); } return false; }
   if (P.inv > 0) return false;
   d = Math.round(P.modus > 0 ? d * .6 : d);
-  P.hp -= d; P.inv = .75; beben(.5); P.combo = 0; ende.uniforms.uWeh.value = .85; stopp(.06); if (navigator.vibrate) navigator.vibrate(35);
+  P.hp -= d; P.inv = .75; beben(.5); P.combo = 0; ende.uniforms.uWeh.value = .85; stopp(.06); if (Z.vib && navigator.vibrate) navigator.vibrate(35);
   const p = V3(P.pos.x, P.y + 1.1, P.pos.z); funken(p, 9, 0xff6040); zahl(p, '-' + d, 'weh'); tonEines('wucht', 3, .9, .85);
   if (P.hp <= 0) {
     if (K.atem > 0) { K.atem--; P.hp = Math.round(K.maxhp * .5); spruch('Zweiter Atem', 1); P.en = 100; kazen(); return true; }
@@ -157,7 +157,7 @@ export function kaiUpdate(dt, echt) {
   if (P.modus > 0 && P.st !== 'ausbruch') { P.modus -= dt; P.en = Math.max(0, P.modus / 12 * 100); if (P.modus <= 0) { P.modus = 0; P.en = 0; if (P.letzter && P.st !== 'tot') { P.letzter = 0; versteinern(); } blitzFarbe.value.set(0x3f92ff); mat.userData.u.uAC.value.set(0x4fa8ff); schweif.R.u.col.value.set(0x8fd0ff); } }
   if (P.comboT > 0) { P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; }
   const m0 = ein.length(), bewegt = m0 > .15, luft = P.y > 0 || P.vy > 0, rennt = m0 > .93 && P.renn;
-  for (const k of ['J', 'K', 'sprung', 'rolle', 's1', 's2', 's3']) if (E[k]) { P.puffer = k; P.pT = .28; } if (P.pT <= 0) P.puffer = null; if (!P.puffer && E.halt) P.puffer = 'J', P.pT = .05;
+  for (const k of ['J', 'K', 'sprung', 'rolle', 's1', 's2', 's3']) if (E[k]) { P.puffer = k; P.pT = .34; } if (P.pT <= 0) P.puffer = null; if (!P.puffer && E.halt) P.puffer = 'J', P.pT = .05;
   const kann = k => k === 's1' ? P.cd1 <= 0 : k === 's2' ? P.cd2 <= 0 : k === 's3' ? P.en >= 100 && P.modus <= 0 : true;
   const nimm = () => { const k = P.puffer; P.puffer = null; return k; };
   let armZ = P.modus > 0 ? 1.75 : 1, ziel = 0, lenk = 14; const vmax = (rennt ? 8.4 : 5.4 * clamp(m0 * 1.08, 0, 1)) * K.tempo * (P.modus > 0 ? 1.18 : 1) * (1 - P.stein * .0022);
