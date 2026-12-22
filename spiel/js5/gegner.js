@@ -53,10 +53,10 @@ const ART = {
 export function neuerGegner(typ, x, z, elite = false) {
   const ko = typ === 'koloss', w = Math.max(1, S.welle), A = ART[typ], f = (ko ? lager.koloss : lager.krabbe).pop() ?? (ko ? bauKoloss() : bauKrabbe());
   const s = (typ === 'gross' ? 2.05 : typ === 'klein' ? .56 : typ === 'brut' ? .66 : typ === 'speier' ? 1.12 : ko ? 1 : rnd(.92, 1.14)) * (elite ? 1.32 : 1);
-  const e = { typ, f, s, elite, pos: V3(x, 0, z), vel: V3(), kb: V3(), y: 0, vy: 0, face: Math.atan2(P.pos.x - x, P.pos.z - z), st: 'taucht', t: 0, bl: 0, gang: rnd(0, 6), uhr: rnd(.1, .8) * HAERTE.pause(w), seit: Math.random() < .5 ? 1 : -1, kippX: 0, rollX: 0, drall: 0, ruecken: 0, glut: 1.6, hoch: ko ? 4.6 : .62 * s, zuck: 0, ah: 0, zu: 0, sc: [0, 0], ab: new Set(), gs: {}, wund: [], trotz: 0, trotzT: 0, dreh: 0, tief: 0, unten: false, sprunge: 0 };
+  const e = { typ, name: 'Einarmiger Koloss', f, s, elite, pos: V3(x, 0, z), vel: V3(), kb: V3(), y: 0, vy: 0, face: Math.atan2(P.pos.x - x, P.pos.z - z), st: 'taucht', t: 0, bl: 0, gang: rnd(0, 6), uhr: rnd(.1, .8) * HAERTE.pause(w), seit: Math.random() < .5 ? 1 : -1, kippX: 0, rollX: 0, drall: 0, ruecken: 0, glut: 1.6, hoch: ko ? 4.6 : .62 * s, zuck: 0, ah: 0, zu: 0, sc: [0, 0], ab: new Set(), gs: {}, wund: [], trotz: 0, trotzT: 0, dreh: 0, tief: 0, unten: false, sprunge: 0 };
   e.hp = A.hp * HAERTE.hp(w) * (elite ? 2.4 : 1); if (ko) e.hp = A.hp + w * 14 + w * w * .9; e.maxhp = e.hp; e.dmg = Math.round(A.dmg * HAERTE.dmg(w) * (elite ? 1.25 : 1)); e.tempo = A.tempo * rnd(.92, 1.1) * (ko ? 1 : HAERTE.tempo(w)) * (S.omen === 'raserei' ? 1.18 : 1);
   e.r = ko ? 1.35 : .72 * s; e.zaeh = elite ? Math.min(.55, A.zaeh ?? 1) : A.zaeh; e.fest = ko; e.panzer = !ko && typ !== 'klein' && typ !== 'brut' && (S.omen === 'steinhaut' || (typ === 'gross' && w >= 8)) ? 3 : 0; if (ko) { e.ruf = 9; e.marke = .75; }
-  f.mat.color.setHex(e.panzer ? 0x8c98b8 : elite ? 0xffd890 : A.farbe); f.mat.userData.u.uGC.value.setHex(elite ? 0xffe070 : A.glut); if (!ko) for (const l of f.gl) l.b.scale.setScalar(1);
+  f.mat.color.setHex(e.panzer ? 0x8c98b8 : elite ? 0xf2e6cc : A.farbe); f.mat.userData.u.uGC.value.setHex(elite ? 0xffe070 : A.glut); if (!ko) for (const l of f.gl) l.b.scale.setScalar(1);
   scene.add(f.g); f.g.visible = true; f.g.scale.setScalar(s); if (ko) { f.k.zurueck(); for (const k in f.kn) f.kn[k].scale.setScalar(1); S.boss = e; beben(.9); ton('grollen', 1, .7); f.k.spiel('K_Spellcast_Raise', { fade: 0, f: t => clamp((t - .9) / 2, 0, 1) }); }
   gegner.push(e); setzePose(e, 0); sandspritzer(x, z, ko ? 24 : 6, ko ? 1.8 : .9); staub(x, z, ko ? 14 : 4, ko ? 2.4 : s); ton('landen', ko ? .9 : .25, ko ? .6 : 1.3); return e;
 }
@@ -73,7 +73,7 @@ function glied(e, nx, nz) {
 }
 const NAME = k => k[0] === 's' ? 'Schere ab' : 'Bein ab';
 export function reissAb(e, k, nx, nz, kraft = 1, still = false) {
-  if (!k || e.ab.has(k)) return false; const f = e.f; e.ab.add(k); S.abgerissen++;
+  if (!k || e.lauf || e.ab.has(k)) return false; const f = e.f; e.ab.add(k); S.abgerissen++;
   const kn = e.fest ? f.kn[k] : f.kn[k.slice(0, -1) + 'a' + k.slice(-1)]; if (!kn) return false; f.g.updateMatrixWorld(true); const T = e.fest ? tKo.teile[k] : tK.teile[k], wurzel = f.m; kn.getWorldPosition(v1); wurzel.getWorldQuaternion(q1);
   if (T) { v2.copy(T.mitte); (e.fest ? vKo : vK).updateMatrixWorld(true); v3.copy(v1).add(v2.set((v1.x - e.pos.x) * .35, .1, (v1.z - e.pos.z) * .35)); const h = kraft * (e.fest ? .75 : 1), seit = V3(v1.x - e.pos.x, 0, v1.z - e.pos.z).normalize(); wirf(e.fest ? 'koloss' : 'krabbe', T, v3, q1, wurzel.getWorldScale(V3()).x / (e.fest ? vKo : vK).scale.x, nx * 5 * h + seit.x * 4 * h + rnd(-1, 1), rnd(5, 8.5) * h, nz * 5 * h + seit.z * 4 * h + rnd(-1, 1), { gross: e.fest, dreh: e.fest ? 4 : 13, max: e.fest ? 24 : undefined }); }
   if (!e.fest) kn.scale.setScalar(.001); e.wund.push({ kn, t: e.fest ? 9 : 5 });
@@ -92,6 +92,7 @@ function gliedSchaden(e, dmg, nx, nz, schwer) {
 }
 function wankt(e, wort) { e.st = 'wankt'; e.t = 0; e.y = 0; e.vy = 0; e.f.k.spiel('OverhandThrow', { fade: .2, f: t => .3 + .12 * weich(0, 2, t) }); if (wort) spruch(wort, 1); ton('fels', .8, .8); truemmer(e.pos.x, 2.4, e.pos.z, 18, .9, .16); beben(.5); }
 export function treffe(e, dmg, stoss, launch = 0, schwer = false) {
+  if (e.treffer) return e.treffer(e, dmg, stoss, launch, schwer);
   if (e.st === 'tot' || e.unten) return; S.still = 0;
   const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, bauch = !e.fest && e.ruecken > .5;
   if (bauch) dmg *= 1.6; if (e.panzer > 0) { dmg *= .3; e.panzer -= schwer ? 1.5 : .4; if (e.panzer <= 0) { e.panzer = 0; e.f.mat.color.setHex(ART[e.typ].farbe); truemmer(e.pos.x, .7 * e.s, e.pos.z, 14, 1, .1); ton('krachen', .7, 1.3); zahl(V3(e.pos.x, 1.3 * e.s, e.pos.z), 'Panzer bricht', 'riss'); } }
@@ -130,7 +131,7 @@ function zerspringe(e) {
   const x = e.pos.x, y = e.y + e.hoch * .5, z = e.pos.z, n = e.typ === 'gross' ? 20 : e.typ === 'klein' ? 5 : 10; truemmer(x, y, z, n, e.typ === 'gross' ? 1.1 : .8, .11 * Math.sqrt(e.s)); staub(x, z, e.typ === 'gross' ? 7 : 3, e.s); fx(B.glanz, x, y, z, { col: 0xff8a3c, hell: 3, s0: 1.2 * e.s, s1: 3 * e.s, life: .2 }); fx(B.rauch, x, y, z, { col: 0x3a3436, add: 0, op: .6, s0: .7 * e.s, s1: 2.4 * e.s, life: .6, rot: rnd(0, 6) }); funken({ x, y, z }, 8, 0xff8a3c, 1);
   tonEines('panzer', 3, .55, e.typ === 'klein' ? 1.5 : e.typ === 'gross' ? .75 : 1.1, wo(e)); splitterFallen(x, y, z, (e.typ === 'gross' ? 6 : e.typ === 'klein' ? 1 : 2) + (e.elite ? 6 : 0)); if (e.typ === 'speier') lache(x, z, 1.1, 2.5); weg(e); if (e.typ === 'brut') explodiert(e);
 }
-function weg(e) { e.f.g.visible = false; scene.remove(e.f.g); e.f.mat.userData.u.uBlitz.value = 0; lager[e.fest ? 'koloss' : 'krabbe'].push(e.f); const i = gegner.indexOf(e); if (i >= 0) gegner.splice(i, 1); }
+function weg(e) { if (e.weg) { e.weg(); const i = gegner.indexOf(e); if (i >= 0) gegner.splice(i, 1); return; } e.f.g.visible = false; scene.remove(e.f.g); e.f.mat.userData.u.uBlitz.value = 0; lager[e.fest ? 'koloss' : 'krabbe'].push(e.f); const i = gegner.indexOf(e); if (i >= 0) gegner.splice(i, 1); }
 export function alleWeg() { for (const e of [...gegner]) weg(e); S.boss = null; for (const s of spl) s.an = 0; ringe.length = 0; teileWeg(); geschosseWeg(); }
 // ---------- Stosswellen am Boden: drueberspringen ----------
 const ringe = [];
@@ -286,19 +287,19 @@ function koloss(e, dt, d, nx, nz) {
 const GREIFT = new Set(['holtaus', 'sprung', 'schere', 'zielt', 'rammt', 'wirbel', 'speit', 'graebt']);
 export function gegnerUpdate(dt) {
   // Niemand darf unerreichbar uebrig bleiben: nach langer Ruhe taucht der Rest neben Kai wieder auf
-  S.still += dt; for (const e of gegner) if (e.st !== 'tot' && (S.still > 20 || !Number.isFinite(e.pos.x + e.pos.z + e.y))) { const a = rnd(0, 6.283); e.pos.set(clamp(P.pos.x + Math.cos(a) * 5, -ARENA.x + 1, ARENA.x - 1), 0, clamp(P.pos.z + Math.sin(a) * 5, ARENA.zMin + 1, ARENA.zMax - 1)); e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); e.y = 0; e.vy = 0; e.ruecken = 0; e.unten = false; e.st = 'taucht'; e.t = 0; }
+  S.still += dt; for (const e of gegner) if (e.st !== 'tot' && !e.lauf && (S.still > 20 || !Number.isFinite(e.pos.x + e.pos.z + e.y))) { const a = rnd(0, 6.283); e.pos.set(clamp(P.pos.x + Math.cos(a) * 5, -ARENA.x + 1, ARENA.x - 1), 0, clamp(P.pos.z + Math.sin(a) * 5, ARENA.zMin + 1, ARENA.zMax - 1)); e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); e.y = 0; e.vy = 0; e.ruecken = 0; e.unten = false; e.st = 'taucht'; e.t = 0; }
   if (S.still > 20) S.still = 0;
   // Ohne Scheren und fast ohne Beine verglueht eine Krabbe von selbst
-  for (const e of [...gegner]) if (!e.fest && e.st !== 'tot' && e.typ !== 'speier' && beineAb(e) >= 7 && !scheren(e)) { e.hp -= e.maxhp * .12 * dt; if (e.hp <= 0) stirb(e, false, 0, 1); }
+  for (const e of [...gegner]) if (!e.fest && !e.lauf && e.st !== 'tot' && e.typ !== 'speier' && beineAb(e) >= 7 && !scheren(e)) { e.hp -= e.maxhp * .12 * dt; if (e.hp <= 0) stirb(e, false, 0, 1); }
   let an = 0; for (const e of gegner) if (GREIFT.has(e.st)) an++; const max = HAERTE.angreifer(S.welle), reihe = gegner.filter(e => !e.fest && e.st === 'kommt').sort((a, b) => a.uhr - b.uhr), darf = new Set(reihe.slice(0, Math.max(0, max - an)));
   for (const e of [...gegner]) {
-    if (!gegner.includes(e)) continue; e.t += dt; e.bl = Math.max(0, e.bl - Math.max(dt, 1 / 140) * 9); e.zuck = Math.max(0, e.zuck - dt * 7); const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
+    if (!gegner.includes(e)) continue; e.t += dt; e.bl = Math.max(0, e.bl - Math.max(dt, 1 / 140) * 9); if (e.lauf) { e.lauf(e, dt); continue; } e.zuck = Math.max(0, e.zuck - dt * 7); const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
     if (e.fest) { koloss(e, dt, d, dx / d, dz / d); if (e.st === 'tot' && e.t > 1.5 && !e.auf) { e.auf = 1; beben(.8); ton('krachen', 1, .7); truemmer(e.pos.x, .6, e.pos.z, 30, 1.2, .2); druckwelle(e.pos.x, e.pos.z, 5, 0xffb080); splitterFallen(e.pos.x, 1, e.pos.z, 40); Z.zoom = 0; } if (e.st === 'tot' && e.t > 4.2) { weg(e); continue; } }
     else {
       krabbe(e, dt, d, dx / d, dz / d, darf.has(e)); if (!gegner.includes(e)) continue; if (e.st === 'tot' && (e.t > e.platz || (e.y <= 0 && e.t > .05))) { zerspringe(e); continue; }
       e.pos.addScaledVector(e.kb, dt); e.kb.multiplyScalar(Math.exp((e.y > 0 ? -2.4 : -7) * dt));
     }
-    for (const o of gegner) if (o !== e && o.st !== 'tot' && e.st !== 'tot' && !e.unten && !o.unten && Math.abs(o.y - e.y) < .8) { const ox = e.pos.x - o.pos.x, oz = e.pos.z - o.pos.z, m = e.r + o.r, q = ox * ox + oz * oz; if (q < m * m && q > 1e-6) { const od = Math.sqrt(q), s = (m - od) / od * (e.fest ? 0 : o.fest ? 1 : .5) * Math.min(1, dt * 14); e.pos.x += ox * s; e.pos.z += oz * s; } }
+    for (const o of gegner) if (o !== e && !o.lauf && o.st !== 'tot' && e.st !== 'tot' && !e.unten && !o.unten && Math.abs(o.y - e.y) < .8) { const ox = e.pos.x - o.pos.x, oz = e.pos.z - o.pos.z, m = e.r + o.r, q = ox * ox + oz * oz; if (q < m * m && q > 1e-6) { const od = Math.sqrt(q), s = (m - od) / od * (e.fest ? 0 : o.fest ? 1 : .5) * Math.min(1, dt * 14); e.pos.x += ox * s; e.pos.z += oz * s; } }
     if (e.st !== 'tot' && e.st !== 'taucht' && !e.unten && e.y < .5 && P.y < .9 && P.st !== 'rolle' && P.st !== 'faust') { const m = e.r + .32, px = e.pos.x - P.pos.x, pz = e.pos.z - P.pos.z, pd = Math.hypot(px, pz); if (pd < m && pd > 1e-4) { if (e.fest) { P.pos.x = e.pos.x - px / pd * m; P.pos.z = e.pos.z - pz / pd * m; } else { const s = Math.min(1, dt * 18); e.pos.x += (P.pos.x + px / pd * m - e.pos.x) * s; e.pos.z += (P.pos.z + pz / pd * m - e.pos.z) * s; } } }
     if (e.st !== 'tot' && !(e.fest && e.st === 'fliegt')) begrenze(e.pos, e.r * .6); if (!e.fest) setzePose(e, dt);
   }

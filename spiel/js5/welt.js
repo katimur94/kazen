@@ -201,10 +201,10 @@ export const LAGER = V3(-15.5, 0, -7.4);
   g.setAttribute('iP', new THREE.InstancedBufferAttribute(p, 4)); g.instanceCount = GN; const t = T.load('assets/gras.webp'); t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.ShaderMaterial({
     uniforms: { ...U, t: { value: t }, fogColor: { value: scene.fog.color } }, side: THREE.DoubleSide,
-    vertexShader: `attribute vec4 iP; varying vec2 vU; varying float vH,vF; uniform float uZeit; uniform vec3 uKai;
+    vertexShader: `attribute vec4 iP; varying vec2 vU; varying float vH,vF; uniform float uZeit; uniform vec3 uKai,uKino;
     void main(){ vU=uv; float a=fract(iP.x*7.31+iP.z*3.7)*6.28,s=iP.w; vec3 p=position; p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz*s*1.2; p.y*=s*1.3; float b=uv.y*uv.y;
       float w=sin(uZeit*1.7+iP.x*.35+iP.z*.2)*.5+sin(uZeit*3.3+iP.x*1.1)*.22; p.x+=(w*.32+.14)*b*s; p.z+=w*.12*b;
-      vec2 d=iP.xz-uKai.xz; p.xz+=normalize(d+1e-3)*smoothstep(1.5,.2,length(d))*b*.9; vH=uv.y; vec4 q=viewMatrix*vec4(iP.xyz+p,1.); vF=smoothstep(26.,100.,-q.z); gl_Position=projectionMatrix*q; }`,
+      p*=smoothstep(2.2,3.6,length((iP.xz-uKino.xz)*vec2(1.,.62))); vec2 d=iP.xz-uKai.xz; p.xz+=normalize(d+1e-3)*smoothstep(1.5,.2,length(d))*b*.9; vH=uv.y; vec4 q=viewMatrix*vec4(iP.xyz+p,1.); vF=smoothstep(26.,100.,-q.z); gl_Position=projectionMatrix*q; }`,
     fragmentShader: `varying vec2 vU; varying float vH,vF; uniform sampler2D t; uniform vec3 uLicht,uHimmel,fogColor;
     void main(){ vec4 c=texture2D(t,vU); if(c.a<.42) discard; vec3 k=c.rgb*(uHimmel*.5+uLicht*(.12+.32*vH*vH))*(.35+.65*vH); gl_FragColor=vec4(mix(k,fogColor,vF),1.); }`,
   });
@@ -226,7 +226,7 @@ const regen = schwarm(Z.handy ? 420 : 1000, `void main(){ v=position.xy; vec3 b=
   'varying vec2 v; varying float vA; uniform vec3 uHimmel; void main(){ gl_FragColor=vec4(uHimmel*.55+.12,vA*.34*(1.-abs(v.y*2.))); }');
 
 // ---------- Felsen und Schiff aus Dateien ----------
-let schiff = null;
+let schiff = null; const schnitt = new THREE.Plane(new THREE.Vector3(0, -1, 0), 99); export function schiffBau(stufe) { schnitt.constant = [1.5, 2.3, 3.1, 4.2, 7, 9.5, 99][stufe]; }
 function felsMat(m) {
   const n = new THREE.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap, roughness: .85 }); n.color.setRGB(1.35, 1.35, 1.4);
   n.onBeforeCompile = s => { Object.assign(s.uniforms, { uRand: U.uRand, uRegen: U.uRegen }); s.fragmentShader = 'uniform vec3 uRand; uniform float uRegen;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.5,.2))),outgoingLight,.45)*vec3(.98,1.,1.1)*1.25; outgoingLight*=1.-uRegen*.25; outgoingLight+=uRand*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.35;\n#include <opaque_fragment>'); };
@@ -244,7 +244,7 @@ export function bestuecke(felsen, sch) {
   arten.forEach((n, i) => { viele(teile[n], felsMat(teile[n].material), orte[i].map(([x, z, s, h]) => o => { o.position.set(x, hoehe(x, z) - s * .07, z); o.rotation.set(rnd(-.12, .12), rnd(0, 6.28), rnd(-.12, .12)); o.scale.set(s, s * h, s); })).castShadow = true; });
   const mu = Object.values(teile).find(o => /muschel/.test(o.name));
   if (mu) viele(mu, new THREE.MeshLambertMaterial({ map: mu.material.map }), Array.from({ length: 16 }, () => o => { o.position.set(rnd(-ARENA.x, ARENA.x), .02, ARENA.zMin + rnd(-.5, 6)); o.rotation.set(0, rnd(0, 6), rnd(-.3, .3)); o.scale.setScalar(rnd(.22, .4)); }));
-  schiff = sch; scene.add(sch); sch.position.set(-20.5, -.55, ARENA.zMin - 6.5); hindernisse.push({ x: -20, z: ARENA.zMin + .5, r: 2.4 });
+  schiff = sch; sch.traverse(o => { if (o.isMesh) { o.material.clippingPlanes = [schnitt]; o.material.clipShadows = true; } }); scene.add(sch); sch.position.set(-20.5, -.55, ARENA.zMin - 6.5); hindernisse.push({ x: -20, z: ARENA.zMin + .5, r: 2.4 });
 }
 
 // ---------- je Bild ----------

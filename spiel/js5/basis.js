@@ -27,7 +27,7 @@ const uN = (() => {
 })();
 export const U = {     // gemeinsame Shader-Werte
   uN,
-  uZeit: { value: 0 }, uKai: { value: V3() }, uRand: { value: new THREE.Color(0xff8a5c) }, uGlut: { value: 1 },
+  uZeit: { value: 0 }, uKino: { value: V3(999, 0, 0) }, uKai: { value: V3() }, uRand: { value: new THREE.Color(0xff8a5c) }, uGlut: { value: 1 },
   uLichtR: { value: V3(-.6, .6, -.5).normalize() }, uLicht: { value: new THREE.Color() }, uHimmel: { value: new THREE.Color() }, uHorizont: { value: new THREE.Color() }, uZenit: { value: new THREE.Color() },
   uWasser: { value: new THREE.Color() }, uFlach: { value: new THREE.Color() }, uRegen: { value: 0 }, uMond: { value: new THREE.Color() }, uSterne: { value: 1 },
 };

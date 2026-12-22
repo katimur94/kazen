@@ -8,16 +8,17 @@ export const lade = n => lader.loadAsync('assets/' + n + '.glb');
 // Lambert mit gemalter Textur, Lichtkante, gluehenden Rissen, Trefferblitz und leuchtendem Steinarm
 export function tusche(map, o = {}) {
   const m = new THREE.MeshLambertMaterial({ map, color: o.col ?? 0xffffff });
-  m.userData.u = { uBlitz: { value: 0 }, uBC: { value: new THREE.Color(1, 1, 1) }, uGl: { value: o.glut ? 1.6 : 0 }, uArm: { value: 0 }, uE: { value: V3() }, uH: { value: V3() }, uAC: { value: new THREE.Color(0x4fa8ff) }, uRK: { value: o.rand ?? .55 }, uGC: { value: new THREE.Color(0xff9440) } };
+  m.userData.u = { uBlitz: { value: 0 }, uBC: { value: new THREE.Color(1, 1, 1) }, uGl: { value: o.glut ? 1.6 : 0 }, uArm: { value: 0 }, uE: { value: V3() }, uH: { value: V3() }, uAC: { value: new THREE.Color(0x4fa8ff) }, uRK: { value: o.rand ?? .55 }, uGC: { value: new THREE.Color(0xff9440) }, uStein: { value: 0 }, uSM: { value: V3() }, uSR: { value: 1 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.u, { uRand: U.uRand, uZeit: U.uZeit });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP2;').replace('#include <project_vertex>', '#include <project_vertex>\nwP2=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wP2; varying float vSt; varying vec3 vRu; uniform vec3 uSM; uniform float uSR;').replace('#include <project_vertex>', '#include <project_vertex>\nvSt=length(position-uSM)/uSR; vRu=position/uSR; wP2=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 wP2; uniform float uBlitz,uGl,uArm,uZeit,uRK; uniform vec3 uBC,uRand,uE,uH,uAC,uGC;
+      varying vec3 wP2; varying float vSt; varying vec3 vRu; uniform float uStein; uniform float uBlitz,uGl,uArm,uZeit,uRK; uniform vec3 uBC,uRand,uE,uH,uAC,uGC;
       float hh(vec3 p){ p=fract(p*vec3(.1031,.11369,.13787)); p+=dot(p,p.yzx+19.19); return fract((p.x+p.y)*p.z); }
       float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
       .replace('#include <opaque_fragment>', `
       float ri=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6); outgoingLight+=uRand*ri*uRK*(.45+.55*saturate(normal.y+.4));
+      if(uStein>0.){ float q=n3(vRu*13.)*.16+n3(vRu*34.)*.06; float s=uStein*1.12-(vSt+q-.11); float st=smoothstep(0.,.02,s); float l=dot(outgoingLight,vec3(.35,.45,.2)); float ko=n3(vRu*60.); vec3 fels=vec3(.62,.64,.68)*(l*.85+.03)*(.72+ko*.55); float ri2=smoothstep(.055,0.,abs(n3(vRu*21.)-.5)); fels*=1.-ri2*.55; outgoingLight=mix(outgoingLight,fels,st); outgoingLight+=uAC*(smoothstep(.05,0.,abs(s))*1.3*step(-.03,s)+ri2*st*.35)*step(uStein,.995); }
       outgoingLight*=1.4;
       if(uGl>0.){ float g=smoothstep(.16,.5,diffuseColor.r-diffuseColor.b); outgoingLight+=uGC*g*uGl*(.8+.2*sin(uZeit*3.+wP2.x*3.+wP2.z*2.)); }
       if(uArm>0.){ vec3 ab=uH-uE; float t=clamp(dot(wP2-uE,ab)/max(dot(ab,ab),1e-4),-.3,1.35); float d=length(wP2-(uE+ab*t)); float na=smoothstep(.21,.09,d/(1.+uArm*.55)); float q=n3(wP2*17.+vec3(0.,-uZeit*2.,0.)); float ad=smoothstep(.07,0.,abs(q-.5)); outgoingLight=mix(outgoingLight,outgoingLight*.55,na*min(uArm,1.)); outgoingLight+=uAC*na*min(uArm,1.6)*(ad*2.6+.1+ri*1.1); }

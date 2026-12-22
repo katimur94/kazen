@@ -1,7 +1,7 @@
 // Bildausgabe: HDR, Leuchten, Farbstimmung und automatische Anpassung an das Geraet
 import { THREE, Z, clamp, damp } from './basis.js';
 export const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(40, 1, .3, 260);

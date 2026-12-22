@@ -6,19 +6,20 @@ import { tusche, umriss, Koerper, schlagkurve } from './figuren.js';
 import { hindernisse, kaiLicht, blitzLicht, ufer } from './welt.js';
 import { ton, tonEines } from './ton.js';
 import { gegner, treffe } from './gegner.js';
+import { anwenden } from './lager.js';
 import { wegtreten } from './teile.js';
 import { zurueckschlagen } from './geschosse.js';
 import { zahl, spruch } from './anzeige.js';
 
 export const K = { // Werte, die Verbesserungen veraendern
-  schaden: 1, tempo: 1, maxhp: 100, kaze: 1, donnerZiele: 6, donnerCd: 9, faustCd: 5, faustBreite: 1, raub: 0, endWelle: 0, perfekt: .24, atem: 0, luft: 3, mira: 1, stufe: 0, reissen: 1,
+  schaden: 1, tempo: 1, maxhp: 100, kaze: 1, donnerZiele: 6, donnerCd: 9, faustCd: 5, faustBreite: 1, raub: 0, endWelle: 0, perfekt: .24, atem: 0, luft: 3, mira: 1, stufe: 0, reissen: 1, konter: 0, wirbel: 0, hagel: 0, ruhe: 0, ryu: 0,
 };
 const K0 = { ...K };
 export const STUFEN = [{ n: 'Bö', col: 0x4fa8ff, f: 2 }, { n: 'Sturm', col: 0xffb52e, f: 2.5 }, { n: 'Orkan', col: 0xff4030, f: 3 }];
-export const P = { obj: new THREE.Group(), neig: new THREE.Group(), dreh: new THREE.Group(), pos: V3(0, 0, 4), vel: V3(), y: 0, vy: 0, face: 0, dir: V3(0, 0, -1), hp: 100, en: 0, st: 'frei', t: 0, zug: null, hi: 0, puffer: null, pT: 0, inv: 0, spruenge: 0, luftZ: 0, modus: 0, arm: 1, cd1: 0, cd2: 0, combo: 0, comboT: 0, getroffen: new Set(), quetsch: 0, salto: 0, koyote: 0, schritt: 0, ziel: null, treffer: 0 };
+export const P = { obj: new THREE.Group(), neig: new THREE.Group(), dreh: new THREE.Group(), pos: V3(0, 0, 4), vel: V3(), y: 0, vy: 0, face: 0, dir: V3(0, 0, -1), hp: 100, en: 0, st: 'frei', t: 0, zug: null, hi: 0, puffer: null, pT: 0, inv: 0, spruenge: 0, luftZ: 0, modus: 0, arm: 1, cd1: 0, cd2: 0, combo: 0, comboT: 0, getroffen: new Set(), stein: 0, konter: 0, letzter: 0, mutT: 0, quetsch: 0, salto: 0, koyote: 0, schritt: 0, ziel: null, treffer: 0 };
 P.neig.add(P.dreh); P.obj.add(P.neig); scene.add(P.obj);
 const stufe = () => STUFEN[K.stufe];
-const mult = () => K.schaden * (P.modus > 0 ? stufe().f : 1);
+const mult = () => K.schaden * (P.modus > 0 ? stufe().f * (P.letzter ? 1.6 : 1) : 1) * (1 + P.stein * .006) * (P.konter > 0 ? 3 : 1);
 
 // c: Anteile im Clip (Start, Treffer, Ende), T: Sekunden (ausholen, ausschwingen), hand: Schweif, dreh: Drehung der Figur
 const ZUEGE = {
@@ -30,7 +31,9 @@ const ZUEGE = {
   H: { clip: 'Sword_Regular_A', c: [.08, .56, 1], T: [.17, .3], dmg: 2, w: 3, st: 9, rund: 1, arm: 1.6, hand: 'R', schwer: 1, vor: .4, next: { K: 'H2', J: 'L2' } },
   H2: { clip: 'Sword_Regular_B', c: [.08, .43, 1], T: [.15, .32], dmg: 2, w: 3, st: 9, rund: 1, arm: 1.7, hand: 'R', schwer: 1, vor: .5, next: { K: 'SLAM', J: 'L3' } },
   UP: { clip: 'OverhandThrow', c: [.4, .255, .17], T: [.13, .3], dmg: 1, w: 2.5, st: 1, launch: 11, sprung: 10.2, arm: 1.6, hand: 'R', vor: .5, wort: 'Aufwärtshaken', next: { J: 'A1', K: 'DIVE' } },
-  SLAM: { clip: 'Sword_Attack', c: [.03, .32, .85], T: [.26, .45], dmg: 4, w: 3.8, rund: 1, st: 11, launch: 6.5, welle: 3.8, arm: 2.1, hand: 'R', schwer: 1, hupf: 5.2, vor: .5, wort: 'Erdspalter', next: {} },
+  SLAM: { clip: 'Sword_Attack', c: [.03, .32, .85], T: [.26, .45], dmg: 4, w: 3.8, rund: 1, st: 11, launch: 6.5, welle: 3.8, arm: 2.1, hand: 'R', schwer: 1, hupf: 5.2, vor: .5, wort: 'Erdspalter', next: { K: 'HAGEL' } },
+  HAGEL: { clip: 'Sword_Attack', c: [.05, .32, .85], T: [.24, .5], dmg: 3, w: 2.4, st: 8, launch: 7, arm: 2.4, hand: 'R', schwer: 1, vor: .3, hagel: 1, wort: 'Steindornen', next: {} },
+  WIRBEL: { clip: 'K_2H_Melee_Attack_Spin', c: [.24, .5, .82], T: [.3, .3], mehr: [.45], dmg: 3, w: 2.7, rund: 1, st: 12, arm: 1.8, hand: 'R', schwer: 1, vor: .4, dreh: 2, wort: 'Wirbelsturm', next: { J: 'L3', K: 'SLAM' } },
   TRITT: { clip: 'Slide_Start', c: [.3, .9, 1], T: [.16, .3], dmg: 2, w: 2.3, st: 10, vor: 4.4, hand: 'F', hupf: 4.4, durch: 1, wort: 'Windtritt', next: { J: 'L2', K: 'UP' } },
   DASH: { clip: 'Sword_Dash', c: [.02, .19, .8], T: [.14, .4], dmg: 3, w: 2.8, st: 12, vor: 4.6, arm: 1.8, hand: 'R', schwer: 1, durch: 1, wort: 'Sturmangriff', next: { J: 'L3', K: 'SLAM' } },
   A1: { clip: 'Punch_Jab', c: [.05, .24, .75], T: [.08, .24], dmg: 1, w: 2.6, st: 1, luft: 1, hand: 'L', next: { J: 'A2', K: 'DIVE' } },
@@ -43,6 +46,9 @@ const v1 = V3(), v2 = V3(), v3 = V3(), v4 = V3(), hand = V3(), ell = V3(), dauer
 let mat = null, rand = null;
 export function kaiBauen(g) {
   modell = g.scene; P.dreh.add(modell); modell.traverse(o => { if (o.isSkinnedMesh) { mat = tusche(o.material.map, { rand: .8 }); o.material = mat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; kn.mesh = o; } });
+  { // Ausgangspunkt der Versteinerung: die rechte Hand in der Ruhehaltung
+    const g = kn.mesh.geometry, ix = g.attributes.skinIndex, sw = g.attributes.skinWeight, h = kn.mesh.skeleton.bones.findIndex(b => b.name === 'RightHand'), p = g.attributes.position, m = V3(), q = V3(); let n = 0, r = 0; for (let i = 0; i < p.count; i++) if (ix.getX(i) === h && sw.getX(i) > .5) { m.add(q.fromBufferAttribute(p, i)); n++; } m.divideScalar(Math.max(1, n)); for (let i = 0; i < p.count; i++) r = Math.max(r, q.fromBufferAttribute(p, i).distanceTo(m)); mat.userData.u.uSM.value.copy(m); mat.userData.u.uSR.value = r;
+  }
   rand = umriss(kn.mesh, .011); kn.mesh.renderOrder = rand.renderOrder = 2;
   { // Umrissfarbe, wenn Kai hinter Felsen oder Fahnen steht
     const m = new THREE.MeshBasicMaterial({ color: 0x4f86c8, depthFunc: THREE.GreaterDepth, depthWrite: false }), o = new THREE.SkinnedMesh(kn.mesh.geometry, m); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<.5) discard;'); };
@@ -82,6 +88,9 @@ function aufprall(m, letzter = true) {
   if (n) { P.treffer += n; stopp(m.schwer ? .085 : .042); beben(m.schwer ? .42 : .16); Z.stoss.addScaledVector(P.dir, m.schwer ? .3 : .12); if (K.raub) P.hp = Math.min(K.maxhp, P.hp + K.raub * n); }
   if (m.schwer || P.modus > 0) fx(B.glanz, hp.x, hp.y, hp.z, { col: P.modus > 0 ? c : 0xbfe4ff, hell: 2.5, s0: .8, s1: 2.6, life: .13 });
   if (m.schwer && n) { blitz(hp, v1.copy(hp).add(v2.set(rnd(-1.2, 1.2), rnd(-.4, 1.2), rnd(-1.2, 1.2))), { n: 6, w: .15, life: .14, ast: 1 }); ton('bass', .55); }
+  if (n && P.konter > 0) { P.konter = 0; spruch('Konter', 1); beben(.6); stopp(.12); }
+  if (m.hagel) for (let i = 1; i <= 7; i++) dornen.push({ x: P.pos.x + P.dir.x * i * 1.35, z: P.pos.z + P.dir.z * i * 1.35, t: -i * .055, hi: 0 });
+  if (m.dreh === 2) druckwelle(P.pos.x, P.pos.z, 2.8, c, 1.2);
   if (m.welle && P.y < .7) welle(m.welle, 0);
   if (letzter && K.endWelle && m.schwer && n && !m.welle) { druckwelle(P.pos.x + P.dir.x, P.pos.z + P.dir.z, 2.4, c); trefferBereich({ w: 3.4, rund: 1, launch: 4 }, K.endWelle, 8); }
   if (m.luft && n) P.vy = Math.max(P.vy, 3.6);
@@ -102,7 +111,7 @@ function landen(v) {
 }
 export function schaden(d, von, wucht = 1) {
   if (P.st === 'tot') return false;
-  if (P.st === 'rolle' && P.t < K.perfekt + .1) { if (!P.perf) { P.perf = 1; zeitlupe(.75, .28); P.en = Math.min(100, P.en + 22); spruch('Windschritt', 1); ton('glocke', .25, 1.6); fx(B.ring, P.pos.x, 1, P.pos.z, { col: 0xbfe8ff, hell: 2, s0: .5, s1: 5, life: .4 }); } return false; }
+  if (P.st === 'rolle' && P.t < K.perfekt + .1) { if (!P.perf) { P.perf = 1; zeitlupe(.75, .28); P.en = Math.min(100, P.en + 22); P.stein = Math.max(0, P.stein - 2); if (K.konter) P.konter = 2.6; spruch('Windschritt', 1); ton('glocke', .25, 1.6); fx(B.ring, P.pos.x, 1, P.pos.z, { col: 0xbfe8ff, hell: 2, s0: .5, s1: 5, life: .4 }); } return false; }
   if (P.inv > 0) return false;
   d = Math.round(P.modus > 0 ? d * .6 : d);
   P.hp -= d; P.inv = .75; beben(.5); P.combo = 0; ende.uniforms.uWeh.value = .85; stopp(.06); if (navigator.vibrate) navigator.vibrate(35);
@@ -122,9 +131,12 @@ export function begrenze(pos, r) {
 function rolle() {
   if (ein.lengthSq() > .02) P.dir.copy(ein).normalize(); P.st = 'rolle'; P.t = 0; P.perf = 0; P.inv = Math.max(P.inv, .12); koerper.spiel('Roll', { fade: .05, f: t => .04 + Math.min(1, t / .52) * .8 }); staub(P.pos.x, P.pos.z, 5, .8); ton('stoff', .7); ton('schwung', .4, .8);
 }
-function steinfaust() { P.cd1 = K.faustCd * (P.modus > 0 ? .5 : 1); P.st = 'faust'; P.t = 0; P.hi = 0; P.getroffen.clear(); zielen(13); P.vel.set(0, 0, 0); koerper.spiel('Melee_Hook', { fade: .07, f: t => t < .3 ? .12 + .24 * weich(0, .22, t) : .36 + .5 * weich(.3, .4, t) }); spruch('Steinfaust'); ton('grollen', .5, 1.6); ton('knistern', .7); }
-function donner() { P.cd2 = K.donnerCd * (P.modus > 0 ? .5 : 1); P.st = 'donner'; P.t = 0; P.hi = 0; P.vel.set(0, 0, 0); koerper.spiel('K_Spellcast_Raise', { fade: .08, f: t => .04 + Math.min(1, t / .26) * .3 }); spruch('Schwarzer Donner'); ton('knistern', .9, .8); }
+function steinAuf(n) { P.stein = Math.min(P.letzter ? 100 : 99, P.stein + n); }
+function versteinern() { P.st = 'tot'; P.t = 0; P.hp = 0; P.stein = 100; P.versteint = 1; P.vel.set(0, 0, 0); zeitlupe(1.2, .3); ton('fels', 1, .6); ton('grollen', .8, .7); beben(.6); spruch('Kai wird zu Stein', 1); }
+function steinfaust() { steinAuf(1); P.cd1 = K.faustCd * (P.modus > 0 ? .5 : 1); P.st = 'faust'; P.t = 0; P.hi = 0; P.getroffen.clear(); zielen(13); P.vel.set(0, 0, 0); koerper.spiel('Melee_Hook', { fade: .07, f: t => t < .3 ? .12 + .24 * weich(0, .22, t) : .36 + .5 * weich(.3, .4, t) }); spruch('Steinfaust'); ton('grollen', .5, 1.6); ton('knistern', .7); }
+function donner() { steinAuf(1); P.cd2 = K.donnerCd * (P.modus > 0 ? .5 : 1); P.st = 'donner'; P.t = 0; P.hi = 0; P.vel.set(0, 0, 0); koerper.spiel('K_Spellcast_Raise', { fade: .08, f: t => .04 + Math.min(1, t / .26) * .3 }); spruch('Schwarzer Donner'); ton('knistern', .9, .8); }
 function kazen() {
+  P.letzter = P.stein + 10 >= 100 ? 1 : 0; steinAuf(10); if (P.letzter) { P.stein = 99; spruch('Letzter Sturm', 1); }
   P.modus = 12; P.en = 100; P.st = 'ausbruch'; P.t = 0; P.hi = 0; P.inv = 1.5; P.vel.set(0, 0, 0); koerper.spiel('Jump_Land', { fade: .08, f: t => .1 + Math.min(.1, t * .12) }); blitzFarbe.value.set(stufe().col); mat.userData.u.uAC.value.set(stufe().col); schweif.R.u.col.value.set(stufe().col); zeitlupe(.75, .4); Z.zoom = 1; ton('herz', 1, .9); ton('grollen', .7, .8);
 }
 function ausbruchKnall() {
@@ -133,19 +145,25 @@ function ausbruchKnall() {
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rnd(-.2, .2); blitz(V3(x, 1.1, z), V3(x + Math.cos(a) * 6.5, .2, z + Math.sin(a) * 6.5), { w: .26, life: .4, ast: 2, j: .5, n: 11 }); }
   for (const e of [...gegner]) if (e.st !== 'tot' && Math.hypot(e.pos.x - x, e.pos.z - z) < 7.5) treffe(e, 3 * K.schaden, 16, 8, true);
 }
+// Steindornen: brechen nacheinander aus dem Sand
+const dornen = [], DN = 14, dg = new THREE.ConeGeometry(.42, 1.9, 5); dg.translate(0, .75, 0); const dm = new THREE.InstancedMesh(dg, new THREE.MeshLambertMaterial({ color: 0x8f949c, emissive: 0x0a2038, flatShading: true }), DN), d3 = new THREE.Object3D(); dm.frustumCulled = false; dm.castShadow = true; scene.add(dm);
+function dornenUpdate(dt) {
+  for (let i = dornen.length - 1; i >= 0; i--) { const s = dornen[i]; s.t += dt; if (!s.hi && s.t > 0) { s.hi = 1; krater(s.x, s.z, .8, 0x4fa8ff, 4); truemmer(s.x, .2, s.z, 5, .9, .09); sandspritzer(s.x, s.z, 5); tonEines('stein', 3, .7, .8); beben(.25); for (const e of [...gegner]) if (e.st !== 'tot' && Math.hypot(e.pos.x - s.x, e.pos.z - s.z) < 1.1 + e.r && !P.getroffen.has(e)) { P.getroffen.add(e); treffe(e, 5 * mult(), 5, 9, true); } } if (s.t > 1.1) dornen.splice(i, 1); }
+  for (let i = 0; i < DN; i++) { const s = dornen[i], h = s && s.t > 0 ? weich(0, .1, s.t) * (1 - weich(.75, 1.1, s.t)) : 0; if (s) { d3.position.set(s.x, -.1, s.z); d3.rotation.set(P.dir.z * .3, i * 1.7, -P.dir.x * .3); } d3.scale.setScalar(Math.max(.0001, h * (1 + (i % 3) * .18))); d3.updateMatrix(); dm.setMatrixAt(i, d3.matrix); } dm.instanceMatrix.needsUpdate = true;
+}
 export const ein = V3(); export const E = { J: 0, K: 0, sprung: 0, rolle: 0, s1: 0, s2: 0, s3: 0, halt: 0, haltSprung: 0 }; // Druecke dieses Bildes
 export function kaiUpdate(dt, echt) {
-  P.inv = Math.max(0, P.inv - dt); P.t += dt; P.cd1 = Math.max(0, P.cd1 - dt); P.cd2 = Math.max(0, P.cd2 - dt); P.koyote -= dt; P.pT -= echt;
-  if (P.modus > 0 && P.st !== 'ausbruch') { P.modus -= dt; P.en = Math.max(0, P.modus / 12 * 100); if (P.modus <= 0) { P.modus = 0; P.en = 0; blitzFarbe.value.set(0x3f92ff); mat.userData.u.uAC.value.set(0x4fa8ff); schweif.R.u.col.value.set(0x8fd0ff); } }
+  P.inv = Math.max(0, P.inv - dt); P.t += dt; P.cd1 = Math.max(0, P.cd1 - dt); P.cd2 = Math.max(0, P.cd2 - dt); P.koyote -= dt; P.pT -= echt; P.konter = Math.max(0, P.konter - dt); P.mutT -= echt; dornenUpdate(dt);
+  if (P.modus > 0 && P.st !== 'ausbruch') { P.modus -= dt; P.en = Math.max(0, P.modus / 12 * 100); if (P.modus <= 0) { P.modus = 0; P.en = 0; if (P.letzter && P.st !== 'tot') { P.letzter = 0; versteinern(); } blitzFarbe.value.set(0x3f92ff); mat.userData.u.uAC.value.set(0x4fa8ff); schweif.R.u.col.value.set(0x8fd0ff); } }
   if (P.comboT > 0) { P.comboT -= dt; if (P.comboT <= 0) P.combo = 0; }
   const m0 = ein.length(), bewegt = m0 > .15, luft = P.y > 0 || P.vy > 0, rennt = m0 > .93 && P.renn;
   for (const k of ['J', 'K', 'sprung', 'rolle', 's1', 's2', 's3']) if (E[k]) { P.puffer = k; P.pT = .28; } if (P.pT <= 0) P.puffer = null; if (!P.puffer && E.halt) P.puffer = 'J', P.pT = .05;
   const kann = k => k === 's1' ? P.cd1 <= 0 : k === 's2' ? P.cd2 <= 0 : k === 's3' ? P.en >= 100 && P.modus <= 0 : true;
   const nimm = () => { const k = P.puffer; P.puffer = null; return k; };
-  let armZ = P.modus > 0 ? 1.75 : 1, ziel = 0, lenk = 14; const vmax = (rennt ? 8.4 : 5.4 * clamp(m0 * 1.08, 0, 1)) * K.tempo * (P.modus > 0 ? 1.18 : 1);
+  let armZ = P.modus > 0 ? 1.75 : 1, ziel = 0, lenk = 14; const vmax = (rennt ? 8.4 : 5.4 * clamp(m0 * 1.08, 0, 1)) * K.tempo * (P.modus > 0 ? 1.18 : 1) * (1 - P.stein * .0022);
   const aktion = (nurFertig) => { // versucht den gepufferten Knopf auszufuehren
     const k = P.puffer; if (!k || !kann(k)) return false;
-    if (k === 's3') { nimm(); kazen(); } else if (k === 's1') { nimm(); steinfaust(); } else if (k === 's2') { nimm(); donner(); }
+    if (k === 's3') { nimm(); if (P.stein + 10 >= 100 && P.mutT <= 0) { P.mutT = 2.2; spruch('Kai würde versteinern! Noch einmal drücken', 1); ton('herz', 1); return false; } kazen(); } else if (k === 's1') { nimm(); steinfaust(); } else if (k === 's2') { nimm(); donner(); }
     else if (k === 'rolle') { if (luft) return false; nimm(); rolle(); }
     else if (k === 'sprung') { if (P.spruenge >= 2 && !(P.koyote > 0 && !P.spruenge)) return false; nimm(); springe(); }
     else if (k === 'J') { if (luft) { if (P.luftZ >= K.luft) return false; nimm(); starte('A' + (P.luftZ % 3 + 1)); } else { nimm(); starte(rennt && P.vel.length() > 6 ? 'TRITT' : 'L1'); } }
@@ -159,7 +177,7 @@ export function kaiUpdate(dt, echt) {
   else if (P.st === 'getroffen') { P.vel.multiplyScalar(Math.exp(-7 * dt)); if (P.t >= P.dauer) { P.st = 'frei'; koerper.aus(.2); } else if (P.t > .14 && P.puffer === 'rolle') aktion(); }
   else if (P.st === 'rolle') {
     const k = P.t / .5; P.vel.copy(P.dir).multiplyScalar(12.4 * (1 - k * k * .62)); if (Math.random() < dt * 20) staub(P.pos.x, P.pos.z, 1, .6);
-    if (P.t > .4 && P.puffer && aktion()) { } else if (P.t >= .5) { P.st = 'frei'; koerper.aus(.16); if (!bewegt) P.vel.multiplyScalar(.35); }
+    if (P.t > .32 && P.puffer === 'J' && K.wirbel) { nimm(); starte('WIRBEL'); } else if (P.t > .4 && P.puffer && aktion()) { } else if (P.t >= .5) { P.st = 'frei'; koerper.aus(.16); if (!bewegt) P.vel.multiplyScalar(.35); }
   }
   else if (P.st === 'ausbruch') { armZ = 2.3; if (P.hi === 0) { for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) { const a = rnd(0, 6.283); blitz(V3(P.pos.x + Math.cos(a) * 1.6, .1, P.pos.z + Math.sin(a) * 1.6), V3(P.pos.x, 1, P.pos.z), { n: 6, w: .12, life: .1 }); fx(B.glanz, P.pos.x + Math.cos(a) * 3, rnd(.2, 2), P.pos.z + Math.sin(a) * 3, { col: stufe().col, hell: 3, s0: .25, s1: .05, v: [-Math.cos(a) * 9, 0, -Math.sin(a) * 9], life: .3 }); } if (P.t > .38) { P.hi = 1; ausbruchKnall(); } } else if (P.t > .85) { P.st = 'frei'; koerper.aus(.2); Z.zoom = 0; } }
   else if (P.st === 'land') { if (P.t >= P.dauer * .7 && aktion()) { } else if (P.t >= P.dauer) { P.st = 'frei'; koerper.aus(.2); } }
@@ -202,7 +220,7 @@ export function kaiUpdate(dt, echt) {
       else if (k === 'rolle' && !luft) aktion();
       else if (k === 'sprung' && f > .15 && P.spruenge < 2) aktion();
       else if ((k === 'J' || k === 'K') && f > (m.schwer ? .34 : .2)) {
-        let n = m.next[k]; if (n === 'L4' && P.modus > 0) n = 'SERIE';
+        let n = m.next[k]; if (n === 'HAGEL' && !K.hagel) n = null; if (n === 'L4' && P.modus > 0) n = 'SERIE';
         if (n === 'DIVE') { if (P.y > .3) { nimm(); sturz(); } else n = null; } else if (n && ZUEGE[n].luft && P.y <= .3) n = k === 'J' ? 'L1' : null; else if (n && ZUEGE[n].luft && P.luftZ >= K.luft) n = null;
         if (n && n !== 'DIVE' && (!luft || ZUEGE[n].luft || P.hupf)) { nimm(); starte(n); } else if (!n && f > .62) { P.st = 'frei'; if (!aktion()) koerper.aus(.2); }
       }
@@ -229,12 +247,13 @@ export function kaiUpdate(dt, echt) {
   const vorn = clamp((ax * s + az * c) * .0042, -.2, .22) + (P.st === 'frei' ? P.vel.length() * .006 : 0), seit = clamp((ax * c - az * s) * .0052, -.3, .3);
   P.nv = damp(P.nv ?? 0, P.st === 'frei' || P.st === 'rolle' ? vorn : 0, 9, dt); P.ns = damp(P.ns ?? 0, P.st === 'frei' ? seit : 0, 9, dt);
   P.neig.rotation.set(P.nv, 0, -P.ns);
-  const zu = P.st === 'zug' && ZUEGE[P.zug].dreh ? weich(0, P.T1 * 1.25, P.t) * 6.283 : 0; P.dreh.rotation.y = zu;
+  const zu = P.st === 'zug' && ZUEGE[P.zug].dreh ? weich(0, P.T1 * 1.25, P.t) * 6.283 * ZUEGE[P.zug].dreh : 0; P.dreh.rotation.y = zu;
   if (P.salto > 0) { P.salto = Math.max(0, P.salto - dt / .42); P.dreh.rotation.x = (1 - P.salto) * 6.283; P.dreh.position.set(0, .8 - Math.cos(P.dreh.rotation.x) * .8, -Math.sin(P.dreh.rotation.x) * .8); if (P.salto <= 0) koerper.spiel('Jump_Loop', { loop: 1, fade: .15 }); } else { P.dreh.rotation.x = 0; P.dreh.position.set(0, 0, 0); }
   P.quetsch = damp(P.quetsch, 0, 11, dt); P.neig.scale.set(1 + P.quetsch * .5, 1 - P.quetsch, 1 + P.quetsch * .5);
   P.obj.position.set(P.pos.x, P.y, P.pos.z); P.obj.rotation.y = P.face;
   mat.userData.u.uBlitz.value = P.inv > 0 && P.st === 'getroffen' ? .32 * Math.max(0, 1 - P.t / .3) : 0; mat.userData.u.uBC.value.setRGB(1, .25, .15);
-  koerper.update(dt, P.st === 'frei' && !luft ? P.vel.length() : 0);
+  { const u = mat.userData.u.uStein; u.value = damp(u.value, P.versteint ? 1.2 : P.stein < 1 ? 0 : .1 + P.stein * .0078, P.versteint ? 2.2 : 3, dt); }
+  koerper.update(P.versteint ? 0 : dt, P.st === 'frei' && !luft ? P.vel.length() : 0);
   // Schritte
   if (P.st === 'frei' && !luft && koerper.tempo > 2) { const h = Math.floor(koerper.phase * 2); if (h !== P.schritt) { P.schritt = h; const f = h ? kn.fl : kn.fr; f.getWorldPosition(v1); const w = ufer(v1.x, Z.zeit) > v1.z - .2; if (w) { ton('platschen', .12, 1.6); fx(B.ring, v1.x, .05, v1.z, { boden: 1, col: 0xcfeaff, hell: 1, s0: .2, s1: 1.2, life: .4 }); sandspritzer(v1.x, v1.z, 2, .5); } else { tonEines('schritt', 3, rennt ? .32 : .2, .9); staub(v1.x, v1.z, rennt ? 2 : 1, rennt ? .7 : .45, .08); fx(B.fuss, v1.x, .025, v1.z, { boden: 1, add: 0, col: 0x1c120c, op: .42, s0: .42, s1: .42, rot: P.face + Math.PI, life: 7, aus: 5 }); } } }
   // Steinarm
@@ -251,6 +270,6 @@ export function kaiUpdate(dt, echt) {
   U.uKai.value.set(P.pos.x, 0, P.pos.z); for (const k in E) if (!k.startsWith('halt')) E[k] = 0;
 }
 export function kaiNeu() {
-  Object.assign(K, K0); Object.assign(P, { hp: K.maxhp, en: 0, st: 'frei', t: 0, inv: 0, y: 0, vy: 0, modus: 0, cd1: 0, cd2: 0, combo: 0, spruenge: 0, luftZ: 0, puffer: null, salto: 0, treffer: 0, zug: null, hupf: 0, landA: 0 }); P.vel.set(0, 0, 0); koerper.zurueck(); Z.zoom = 0;
+  Object.assign(K, K0); anwenden(K); dornen.length = 0; Object.assign(P, { hp: K.maxhp, en: 0, st: 'frei', t: 0, inv: 0, y: 0, vy: 0, modus: 0, cd1: 0, cd2: 0, combo: 0, spruenge: 0, luftZ: 0, puffer: null, salto: 0, treffer: 0, zug: null, hupf: 0, landA: 0, stein: 0, konter: 0, letzter: 0, versteint: 0, mutT: 0 }); P.vel.set(0, 0, 0); koerper.zurueck(); Z.zoom = 0;
   blitzFarbe.value.set(0x3f92ff); mat.userData.u.uAC.value.set(0x4fa8ff); schweif.R.u.col.value.set(0x8fd0ff);
 }
