@@ -11,13 +11,13 @@ import { schneide, teileBauen, wirf, teileUpdate, teileWeg } from './teile.js';
 import { wurf, warnung, lache, geschosseUpdate, geschosseWeg } from './geschosse.js';
 import { clone as skelettKopie } from 'three/addons/utils/SkeletonUtils.js';
 
-export const gegner = []; export const S = { welle: 0, splitter: 0, boss: null, getoetet: 0, abgerissen: 0, beiTod: null, omen: null };
+export const gegner = []; export const S = { welle: 0, splitter: 0, boss: null, getoetet: 0, abgerissen: 0, beiTod: null, omen: null, still: 0 };
 const lager = { krabbe: [], koloss: [] }; let vK = null, vKo = null, clipsKo = null, tK = null, tKo = null;
 const Y = V3(0, 1, 0), v1 = V3(), v2 = V3(), v3 = V3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const BEINE = ['b1', 'b2', 'b3', 'b4', 'b5'];
 // ---------- Schwierigkeit: alles waechst mit der Welle ----------
 export const HAERTE = {
-  hp: w => 1 + .2 * (w - 1) + .022 * (w - 1) ** 2, dmg: w => 1.1 + .13 * (w - 1), eile: w => Math.max(.58, 1 - .04 * (w - 1)), tempo: w => Math.min(1.45, 1 + .035 * (w - 1)),
+  hp: w => 1 + .2 * (w - 1) + .022 * (w - 1) ** 2, dmg: w => 1.1 + .13 * (w - 1) + .012 * Math.max(0, w - 10) ** 2, eile: w => Math.max(.58, 1 - .04 * (w - 1)), tempo: w => Math.min(1.45, 1 + .035 * (w - 1)),
   angreifer: w => Math.min(8, 3 + Math.floor(w * .5)), pause: w => Math.max(.35, 1 - .06 * (w - 1)),
 };
 const eile = () => HAERTE.eile(S.welle) * (S.omen === 'raserei' ? .75 : 1);
@@ -92,7 +92,7 @@ function gliedSchaden(e, dmg, nx, nz, schwer) {
 }
 function wankt(e, wort) { e.st = 'wankt'; e.t = 0; e.y = 0; e.vy = 0; e.f.k.spiel('OverhandThrow', { fade: .2, f: t => .3 + .12 * weich(0, 2, t) }); if (wort) spruch(wort, 1); ton('fels', .8, .8); truemmer(e.pos.x, 2.4, e.pos.z, 18, .9, .16); beben(.5); }
 export function treffe(e, dmg, stoss, launch = 0, schwer = false) {
-  if (e.st === 'tot' || e.unten) return;
+  if (e.st === 'tot' || e.unten) return; S.still = 0;
   const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, bauch = !e.fest && e.ruecken > .5;
   if (bauch) dmg *= 1.6; if (e.panzer > 0) { dmg *= .3; e.panzer -= schwer ? 1.5 : .4; if (e.panzer <= 0) { e.panzer = 0; e.f.mat.color.setHex(ART[e.typ].farbe); truemmer(e.pos.x, .7 * e.s, e.pos.z, 14, 1, .1); ton('krachen', .7, 1.3); zahl(V3(e.pos.x, 1.3 * e.s, e.pos.z), 'Panzer bricht', 'riss'); } }
   dmg = Math.max(1, Math.floor(dmg + Math.random())); e.hp -= dmg; e.bl = 1; e.zuck = 1; v1.set(nx, 0, nz);
@@ -285,6 +285,11 @@ function koloss(e, dt, d, nx, nz) {
 }
 const GREIFT = new Set(['holtaus', 'sprung', 'schere', 'zielt', 'rammt', 'wirbel', 'speit', 'graebt']);
 export function gegnerUpdate(dt) {
+  // Niemand darf unerreichbar uebrig bleiben: nach langer Ruhe taucht der Rest neben Kai wieder auf
+  S.still += dt; for (const e of gegner) if (e.st !== 'tot' && (S.still > 20 || !Number.isFinite(e.pos.x + e.pos.z + e.y))) { const a = rnd(0, 6.283); e.pos.set(clamp(P.pos.x + Math.cos(a) * 5, -ARENA.x + 1, ARENA.x - 1), 0, clamp(P.pos.z + Math.sin(a) * 5, ARENA.zMin + 1, ARENA.zMax - 1)); e.vel.set(0, 0, 0); e.kb.set(0, 0, 0); e.y = 0; e.vy = 0; e.ruecken = 0; e.unten = false; e.st = 'taucht'; e.t = 0; }
+  if (S.still > 20) S.still = 0;
+  // Ohne Scheren und fast ohne Beine verglueht eine Krabbe von selbst
+  for (const e of [...gegner]) if (!e.fest && e.st !== 'tot' && e.typ !== 'speier' && beineAb(e) >= 7 && !scheren(e)) { e.hp -= e.maxhp * .12 * dt; if (e.hp <= 0) stirb(e, false, 0, 1); }
   let an = 0; for (const e of gegner) if (GREIFT.has(e.st)) an++; const max = HAERTE.angreifer(S.welle), reihe = gegner.filter(e => !e.fest && e.st === 'kommt').sort((a, b) => a.uhr - b.uhr), darf = new Set(reihe.slice(0, Math.max(0, max - an)));
   for (const e of [...gegner]) {
     if (!gegner.includes(e)) continue; e.t += dt; e.bl = Math.max(0, e.bl - Math.max(dt, 1 / 140) * 9); e.zuck = Math.max(0, e.zuck - dt * 7); const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1;
