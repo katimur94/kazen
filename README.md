@@ -13,3 +13,4 @@ Alles steht in `folgen.js`:
 3. Committen. GitHub Pages ist nach etwa einer Minute aktuell.
 
 Rein statisch (HTML, CSS, JS), kein Build nötig.
+- `spiel/` – das Browserspiel „Strand von Hōrai“ (three.js, ohne Build-Schritte; Quellen in `spiel/QUELLEN.md`)

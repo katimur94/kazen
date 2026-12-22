@@ -223,6 +223,13 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 .teaser em{font-style:normal;color:var(--ink2)}
 .teaser .pf{font-size:36px;transition:transform .3s}.teaser-a:hover .pf{transform:translateX(6px)}
 @media(max-width:520px){.teaser-a{grid-template-columns:auto minmax(0,1fr);padding:18px}.teaser .pf{display:none}.teaser .tk{font-size:48px}}
+/* Spiel */
+.spiel{background:var(--paper2)}
+.spiel-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center}
+.spiel-g .frame{--acc:var(--red)}
+.spiel-g video{width:100%;height:100%;object-fit:cover;display:block}
+.spiel-g p{margin:0 0 20px}
+@media(max-width:760px){.spiel-g{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -234,7 +241,7 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 <canvas id="sakura" aria-hidden="true"></canvas>
 <nav><div class="wrap">
 <a class="logo" href="#top">KAZEN<span class="stempel">風</span></a>
-<div class="links"><a href="#folgen">Folgen</a><a href="#figuren">Figuren</a><a href="#welt">Welt</a><a href="entstehung.html">Entstehung</a></div>
+<div class="links"><a href="#folgen">Folgen</a><a href="spiel/">Spiel</a><a href="#figuren">Figuren</a><a href="#welt">Welt</a><a href="entstehung.html">Entstehung</a></div>
 <button class="bluete" id="bluete" aria-pressed="true" aria-label="Kirschblüten an oder aus" title="Kirschblüten an/aus"><svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><path transform="rotate(0)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(72)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(144)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(216)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><path transform="rotate(288)" d="M0 -1 C-4 -4 -4 -9 -1.2 -11 L0 -9.6 L1.2 -11 C4 -9 4 -4 0 -1Z"/><circle r="1.6" fill="#fff8"/></g></svg></button>
 </div></nav>
 
@@ -251,6 +258,7 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 <p class="lead">Ein Fischerjunge ohne Clan trägt das Herz eines Steinkolosses in seiner Brust. Um seine Insel zu retten, segelt er mit einer zusammengewürfelten Crew über das Splittermeer, und jede Nutzung seiner Kraft lässt ihn ein Stück mehr zu Stein werden.</p>
 <div class="cta">
 <a class="btn red" id="cta-latest" href="#folgen">Folge 1 ansehen</a>
+<a class="btn" href="spiel/">Spiel starten</a>
 <a class="btn" href="#figuren">Die Crew</a>
 </div>
 </div>
@@ -275,6 +283,20 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 </div>
 <div class="eps" id="eps"></div>
 <details class="more reveal"><summary>Weitere Folgen der Staffel 1 (in Planung)</summary><div class="plan" id="eps-plan"></div></details>
+</div>
+</section>
+
+<section id="spiel" class="spiel">
+<div class="wrap">
+<div class="sec-head reveal">
+<div><h2>Das Spiel</h2><svg class="stroke" viewBox="0 0 260 14" preserveAspectRatio="none"><path d="M4 8 C70 3 150 12 256 6"/></svg></div>
+<p>Strand von Hōrai: Der Glutmond steigt, und aus der Brandung kriechen Splitterkrabben. Halte mit Kai den Strand, bis der Windfänger fertig ist.</p>
+</div>
+<div class="spiel-g reveal">
+<a class="frame" href="spiel/" aria-label="Spiel Strand von Hōrai starten"><video src="spiel/clip.mp4" poster="spiel/vorschau.jpg" muted loop playsinline preload="none" id="spielclip"></video><span class="play"><span></span></span></a>
+<div><p>Läuft direkt im Browser, am Handy und am PC. Kombos, Luftschläge, Steinfaust, schwarze Blitze und Kais Kaze-Form. Nach jeder Welle suchst du dir eine Verbesserung aus, und jede fünfte Welle bringt einen Koloss.</p>
+<div class="act"><a class="btn red" href="spiel/">Jetzt spielen</a></div></div>
+</div>
 </div>
 </section>
 
@@ -315,6 +337,9 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 <div>Erstellt mit KI-Werkzeugen. Alle Folgen sind als KI-generiert gekennzeichnet.</div>
 </div></footer>
 
+<script>
+{const v=document.getElementById("spielclip");if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion:reduce)").matches)new IntersectionObserver(e=>{e[0].isIntersecting?v.play().catch(()=>{}):v.pause()},{threshold:.25}).observe(v)}
+</script>
 <script src="folgen.js"></script>
 <script>
 {
