@@ -6,10 +6,12 @@ import { tusche, umriss, Koerper, schlagkurve } from './figuren.js';
 import { hindernisse, kaiLicht, blitzLicht, ufer } from './welt.js';
 import { ton, tonEines } from './ton.js';
 import { gegner, treffe } from './gegner.js';
+import { wegtreten } from './teile.js';
+import { zurueckschlagen } from './geschosse.js';
 import { zahl, spruch } from './anzeige.js';
 
 export const K = { // Werte, die Verbesserungen veraendern
-  schaden: 1, tempo: 1, maxhp: 100, kaze: 1, donnerZiele: 6, donnerCd: 9, faustCd: 5, faustBreite: 1, raub: 0, endWelle: 0, perfekt: .24, atem: 0, luft: 3, mira: 1, stufe: 0,
+  schaden: 1, tempo: 1, maxhp: 100, kaze: 1, donnerZiele: 6, donnerCd: 9, faustCd: 5, faustBreite: 1, raub: 0, endWelle: 0, perfekt: .24, atem: 0, luft: 3, mira: 1, stufe: 0, reissen: 1,
 };
 const K0 = { ...K };
 export const STUFEN = [{ n: 'Bö', col: 0x4fa8ff, f: 2 }, { n: 'Sturm', col: 0xffb52e, f: 2.5 }, { n: 'Orkan', col: 0xff4030, f: 3 }];
@@ -52,7 +54,7 @@ export function kaiBauen(g) {
 const G = 27;
 const abkling = (n, v) => { P[n] = v; };
 function naechster(maxd, nurVorn) {
-  let b = null, bd = maxd; for (const e of gegner) { if (e.st === 'tot' || e.st === 'taucht') continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) - e.r; let s = d; if (nurVorn) { const c = (dx * nurVorn.x + dz * nurVorn.z) / (d + e.r + 1e-3); s = d * (1.7 - c); if (c < -.2) s += 3; } if (d < maxd && s < bd + 2) { if (!b || s < bd) { bd = s; b = e; } } } return b;
+  let b = null, bd = maxd; for (const e of gegner) { if (e.st === 'tot' || e.st === 'taucht' || e.unten) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) - e.r; let s = d; if (nurVorn) { const c = (dx * nurVorn.x + dz * nurVorn.z) / (d + e.r + 1e-3); s = d * (1.7 - c); if (c < -.2) s += 3; } if (d < maxd && s < bd + 2) { if (!b || s < bd) { bd = s; b = e; } } } return b;
 }
 function zielen(maxd) { const z = naechster(maxd, ein.lengthSq() > .02 ? ein : P.dir); P.ziel = z; if (z) P.dir.set(z.pos.x - P.pos.x, 0, z.pos.z - P.pos.z).normalize(); else if (ein.lengthSq() > .02) P.dir.copy(ein).normalize(); return z; }
 function starte(k) {
@@ -69,13 +71,14 @@ function starte(k) {
 function trefferBereich(m, dm, st) {
   let n = 0; const w = m.w * (P.modus > 0 ? 1.2 : 1);
   for (const e of [...gegner]) {
-    if (e.st === 'tot') continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d - e.r > w) continue;
+    if (e.st === 'tot' || e.unten) continue; const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz); if (d - e.r > w) continue;
     if (!m.rund && d > .9 && (dx * P.dir.x + dz * P.dir.z) / d < .25) continue; if (Math.abs(e.y - P.y) > 2.4 && !e.fest) continue;
     treffe(e, dm * mult(), st ?? m.st, m.launch || 0, !!m.schwer); n++;
   } return n;
 }
 function aufprall(m, letzter = true) {
   const n = trefferBereich(m, m.dmg, letzter ? undefined : 2.5), hp = kn[m.hand === 'F' ? 'F' : m.hand].getWorldPosition(v4), c = stufe().col;
+  wegtreten(P.pos.x, P.pos.z, P.dir, 1.7); zurueckschlagen(P.dir, 2.5);
   if (n) { P.treffer += n; stopp(m.schwer ? .085 : .042); beben(m.schwer ? .42 : .16); Z.stoss.addScaledVector(P.dir, m.schwer ? .3 : .12); if (K.raub) P.hp = Math.min(K.maxhp, P.hp + K.raub * n); }
   if (m.schwer || P.modus > 0) fx(B.glanz, hp.x, hp.y, hp.z, { col: P.modus > 0 ? c : 0xbfe4ff, hell: 2.5, s0: .8, s1: 2.6, life: .13 });
   if (m.schwer && n) { blitz(hp, v1.copy(hp).add(v2.set(rnd(-1.2, 1.2), rnd(-.4, 1.2), rnd(-1.2, 1.2))), { n: 6, w: .15, life: .14, ast: 1 }); ton('bass', .55); }
@@ -101,14 +104,14 @@ export function schaden(d, von, wucht = 1) {
   if (P.st === 'tot') return false;
   if (P.st === 'rolle' && P.t < K.perfekt + .1) { if (!P.perf) { P.perf = 1; zeitlupe(.75, .28); P.en = Math.min(100, P.en + 22); spruch('Windschritt', 1); ton('glocke', .25, 1.6); fx(B.ring, P.pos.x, 1, P.pos.z, { col: 0xbfe8ff, hell: 2, s0: .5, s1: 5, life: .4 }); } return false; }
   if (P.inv > 0) return false;
-  if (P.modus > 0) d = Math.ceil(d * .55);
+  d = Math.round(P.modus > 0 ? d * .6 : d);
   P.hp -= d; P.inv = .75; beben(.5); P.combo = 0; ende.uniforms.uWeh.value = .85; stopp(.06); if (navigator.vibrate) navigator.vibrate(35);
   const p = V3(P.pos.x, P.y + 1.1, P.pos.z); funken(p, 9, 0xff6040); zahl(p, '-' + d, 'weh'); tonEines('wucht', 3, .9, .85);
   if (P.hp <= 0) {
     if (K.atem > 0) { K.atem--; P.hp = Math.round(K.maxhp * .5); spruch('Zweiter Atem', 1); P.en = 100; kazen(); return true; }
     P.hp = 0; P.st = 'tot'; P.t = 0; P.modus = 0; koerper.spiel('Death01', { fade: .1, ts: 1 }); zeitlupe(1.2, .3); ton('fels', .7, .7); return true;
   }
-  if (P.st === 'faust' || P.st === 'ausbruch' || P.modus > 0) return true;
+  if (P.st === 'faust' || P.st === 'ausbruch' || P.modus > 0 || !wucht) return true;
   P.st = 'getroffen'; P.t = 0; P.dauer = .3 + wucht * .06; koerper.spiel(wucht > 1 ? 'Hit_Knockback' : 'Hit_Chest', { fade: .04, f: wucht > 1 ? t => Math.min(.35, t * .7) : t => t / .42 });
   P.vel.set(P.pos.x - von.x, 0, P.pos.z - von.z).normalize().multiplyScalar(7 * wucht); if (wucht > 1 && P.y <= 0) { P.y = .01; P.vy = 5; } return true;
 }

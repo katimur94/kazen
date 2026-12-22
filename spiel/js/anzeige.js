@@ -4,8 +4,9 @@ import { camera } from './bild.js';
 const N = 26, pool = [], v = V3(); let zi = 0;
 for (let i = 0; i < N; i++) { const el = document.createElement('div'); $('zahlen').appendChild(el); pool.push({ el, t: 9, p: V3(), vx: 0, kl: '' }); }
 export function zahl(p, txt, kl = '') { const z = pool[zi = (zi + 1) % N]; z.t = 0; z.p.copy(p); z.p.x += rnd(-.35, .35); z.vx = rnd(-.8, .8); z.el.textContent = txt; if (z.kl !== kl) { z.kl = kl; z.el.className = kl; } z.el.style.display = 'block'; }
+let breit = innerWidth, hoch = innerHeight; addEventListener('resize', () => { breit = innerWidth; hoch = innerHeight; });
 function zahlenUpdate(dt) {
-  const w = innerWidth, h = innerHeight;
+  const w = breit, h = hoch;
   for (const z of pool) { if (z.t > .85) continue; z.t += dt; if (z.t > .85) { z.el.style.display = 'none'; continue; } const k = z.t / .85; z.p.y += dt * 2.2 * (1 - k); z.p.x += z.vx * dt; v.copy(z.p).project(camera); const s = k < .12 ? 1.7 - k / .12 * .7 : 1; z.el.style.transform = `translate3d(${((v.x * .5 + .5) * w).toFixed(1)}px,${((-v.y * .5 + .5) * h).toFixed(1)}px,0) translate(-50%,-50%) scale(${s.toFixed(2)})`; z.el.style.opacity = k > .6 ? ((1 - k) / .4).toFixed(2) : 1; }
 }
 const sp = $('spruch'); let spT = 0; export function spruch(t, wichtig) { sp.textContent = t; sp.classList.remove('zeig'); void sp.offsetWidth; sp.classList.add('zeig'); sp.classList.toggle('gold', !!wichtig); spT = 1; }
