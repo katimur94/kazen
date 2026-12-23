@@ -1,5 +1,6 @@
 // KAZEN – Folgen und Figuren. Hier pflegen, index.html muss nicht angefasst werden.
 // Neue Folge: Drive-Link (Freigabe "Jeder mit dem Link") in "link" eintragen und status auf "online" setzen.
+// Alternativ: Video als HLS im Repo (folgen/NN/playlist.m3u8) in "hls" eintragen.
 // status: "online" = Folge ansehen, "trailer" = nur Trailer, "bald" = in Arbeit
 window.KAZEN = {
   folgen: [
@@ -11,7 +12,8 @@ window.KAZEN = {
       trailer: ""
     },
     {
-      nr: 2, titel: "Der letzte Kagemori", dauer: "ca. 15 Min.", status: "trailer", termin: "Ende Dezember",
+      nr: 2, titel: "Der letzte Kagemori", dauer: "9:55", status: "online", termin: "",
+      hls: "folgen/02/playlist.m3u8", poster: "bilder/folge2_vorschau.jpg",
       bild: "bilder/folge2.jpg", farbe: "#3b4a7a",
       text: "Aus dem Sturm kommt ein Jäger: Ryu, der letzte Überlebende des Kagemori-Clans. Er hat den Koloss bis an Hōrais Küste verfolgt und findet dort einen Jungen mit einem Herz aus Stein. Für Ryu ist Kai nur eines: eine Gefahr.",
       link: "",

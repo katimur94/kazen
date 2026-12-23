@@ -351,24 +351,25 @@ const inlineOK=/github\.io$|^localhost$|^127\./.test(location.hostname)||locatio
 const fileId=u=>(u||"").match(/\/d\/([^/]+)/)?.[1];
 
 document.getElementById("eps").innerHTML=D.folgen.map(f=>{
- const live=f.status==="online"&&f.link, ziel=f.link||f.trailer||"";
+ const hls=f.status==="online"&&f.hls, live=f.status==="online"&&(f.link||f.hls), ziel=hls?"#f"+f.nr:(f.link||f.trailer||"");
  const tag=live?'<span class="tag ok">Jetzt ansehen</span>':f.trailer?`<span class="tag soon">Trailer · Folge ${esc(f.termin||"bald")}</span>`:`<span class="tag soon">${esc(f.termin||"Bald")}</span>`;
  const inner=`<img src="${esc(f.bild)}" alt="Szene aus Folge ${esc(f.nr)}: ${esc(f.titel)}" loading="lazy"><span class="num">${pad(f.nr)}</span>`+(ziel?'<span class="play"><span></span></span>':"");
- const frame=ziel?`<a class="frame" href="${esc(ziel)}" target="_blank" rel="noopener" aria-label="${live?"Folge":"Trailer"} ${esc(f.nr)} ansehen">${inner}</a>`:`<div class="frame">${inner}</div>`;
+ const frame=hls?`<a class="frame" href="#f${esc(f.nr)}" data-play="${esc(f.nr)}" aria-label="Folge ${esc(f.nr)} abspielen">${inner}</a>`:ziel?`<a class="frame" href="${esc(ziel)}" target="_blank" rel="noopener" aria-label="${live?"Folge":"Trailer"} ${esc(f.nr)} ansehen">${inner}</a>`:`<div class="frame">${inner}</div>`;
  let act="";
- if(live){act+=`<a class="btn acc" href="${esc(f.link)}" target="_blank" rel="noopener">▶ Folge ansehen</a>`;
+ if(hls)act+=`<button class="btn acc" data-play="${esc(f.nr)}">▶ Folge ansehen</button>`;
+ else if(live){act+=`<a class="btn acc" href="${esc(f.link)}" target="_blank" rel="noopener">▶ Folge ansehen</a>`;
   if(inlineOK&&fileId(f.link))act+=`<button class="btn" data-play="${esc(f.nr)}">Hier abspielen</button>`;}
  if(f.trailer)act+=`<a class="btn${live?"":" acc"}" href="${esc(f.trailer)}" target="_blank" rel="noopener">Trailer ansehen</a>`;
  if(!ziel)act+=`<span class="btn" aria-disabled="true">Folgt bald</span>`;
- const player=live&&inlineOK&&fileId(f.link)?`<iframe class="player" id="pl${esc(f.nr)}" title="Folge ${esc(f.nr)}" allow="autoplay; fullscreen" allowfullscreen data-src="https://drive.google.com/file/d/${esc(fileId(f.link))}/preview"></iframe>`:"";
- return `<article class="ep reveal" style="--acc:${esc(f.farbe||"#c8402c")}">${frame}
+ const player=hls?`<video class="player" id="pl${esc(f.nr)}" controls playsinline preload="none" poster="${esc(f.poster||f.bild)}" data-hls="${esc(f.hls)}" title="Folge ${esc(f.nr)}: ${esc(f.titel)}"></video>`:live&&inlineOK&&fileId(f.link)?`<iframe class="player" id="pl${esc(f.nr)}" title="Folge ${esc(f.nr)}" allow="autoplay; fullscreen" allowfullscreen data-src="https://drive.google.com/file/d/${esc(fileId(f.link))}/preview"></iframe>`:"";
+ return `<article class="ep reveal" id="f${esc(f.nr)}" style="--acc:${esc(f.farbe||"#c8402c")}">${frame}
  <div>${tag}<h3>${esc(f.titel)}</h3><div class="dauer">Folge ${esc(f.nr)} · ${esc(f.dauer)}</div><p>${esc(f.text)}</p><div class="act">${act}</div></div>${player}</article>`}).join("");
 
 document.getElementById("eps-plan").innerHTML=(D.geplant||[]).map(([n,t])=>`<div><b>${pad(n)}</b><span>${esc(t)}</span></div>`).join("");
 
-const latest=[...D.folgen].reverse().find(f=>f.status==="online"&&f.link);
+const latest=[...D.folgen].reverse().find(f=>f.status==="online"&&(f.link||f.hls));
 const cta=document.getElementById("cta-latest");
-if(latest){cta.textContent=`Folge ${latest.nr} ansehen`;cta.href=latest.link;cta.target="_blank";cta.rel="noopener"}
+if(latest){cta.textContent=`Folge ${latest.nr} ansehen`;if(latest.hls){cta.href="#f"+latest.nr;cta.dataset.play=latest.nr}else{cta.href=latest.link;cta.target="_blank";cta.rel="noopener"}}
 
 document.getElementById("levels").innerHTML='<h3 class="reveal" style="font-size:32px;margin-bottom:14px">Die fünf Erwachensstufen</h3>'+STUFEN.map(([n,name,c,preis,w])=>
  `<div class="lv"><b>${n}</b><strong>${esc(name)}</strong><div class="bar"><i style="--c:${c};--w:${w}%"></i><span>Preis: ${esc(preis)}</span></div></div>`).join("");
@@ -382,9 +383,16 @@ if(band&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const fig=band.
  const par=()=>{const r=fig.getBoundingClientRect();const p=(r.top+r.height/2-innerHeight/2)/innerHeight;band.style.transform=`translateY(${(-p*6).toFixed(2)}%) scale(1.04)`};
  addEventListener("scroll",par,{passive:true});par();}
 
+function starteHls(v){
+ if(v.dataset.bereit){v.play().catch(()=>{});return}v.dataset.bereit="1";
+ const los=()=>v.play().catch(()=>{});
+ const nativ=()=>{v.src=v.dataset.hls;los()};
+ const mit=()=>{if(window.Hls&&Hls.isSupported()){const h=new Hls({maxBufferLength:30});h.loadSource(v.dataset.hls);h.attachMedia(v);h.on(Hls.Events.MANIFEST_PARSED,los)}else nativ()};
+ if(!(window.MediaSource||window.ManagedMediaSource)&&v.canPlayType("application/vnd.apple.mpegurl")){nativ();return}
+ if(window.Hls)mit();else{const s=document.createElement("script");s.src="js/hls.min.js";s.onload=mit;s.onerror=nativ;document.head.appendChild(s)}}
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-play]");
- if(b){const p=document.getElementById("pl"+b.dataset.play);if(p){if(!p.src)p.src=p.dataset.src;p.classList.add("on");p.scrollIntoView({behavior:"smooth",block:"center"})}return}
+ if(b){e.preventDefault();const p=document.getElementById("pl"+b.dataset.play);if(p){if(p.dataset.hls)starteHls(p);else if(!p.src)p.src=p.dataset.src;p.classList.add("on");p.scrollIntoView({behavior:"smooth",block:"center"})}return}
  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
  const d=document.createElement("i");d.className="drop";d.style.left=e.clientX+"px";d.style.top=e.clientY+"px";
  document.body.appendChild(d);setTimeout(()=>d.remove(),1200);
