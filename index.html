@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KAZEN – Erben des Sturms</title>
 <meta name="claude:search" content="Fan- und Serienseite der deutschen Anime-Serie KAZEN – Erben des Sturms im Stil einer Sumi-e-Tuschezeichnung auf Reispapier. Besucher sehen alle Folgen nacheinander mit Link zum Anschauen, die Hauptfiguren, die Welt des Splittermeers und die fünf Kaze-Stufen. Wehende Kirschblüten, Tuscheflecken, Nebel, Wellen, ein roter Glutmond und Pinselstriche prägen den Look.">
@@ -230,6 +231,7 @@ footer .logo{font-family:"Yuji Boku",serif;font-size:30px;color:var(--ink)}
 .spiel-g video{width:100%;height:100%;object-fit:cover;display:block}
 .spiel-g p{margin:0 0 20px}
 @media(max-width:760px){.spiel-g{grid-template-columns:minmax(0,1fr)}}
+#sakura{transition:opacity .6s}body.spielt #sakura{opacity:0}
 </style>
 </head>
 <body>
@@ -383,6 +385,9 @@ if(band&&!matchMedia("(prefers-reduced-motion:reduce)").matches){const fig=band.
  const par=()=>{const r=fig.getBoundingClientRect();const p=(r.top+r.height/2-innerHeight/2)/innerHeight;band.style.transform=`translateY(${(-p*6).toFixed(2)}%) scale(1.04)`};
  addEventListener("scroll",par,{passive:true});par();}
 
+document.addEventListener("play",e=>{if(e.target.tagName==="VIDEO")document.body.classList.add("spielt")},true);
+document.addEventListener("pause",e=>{if(e.target.tagName==="VIDEO")document.body.classList.remove("spielt")},true);
+document.addEventListener("ended",e=>{if(e.target.tagName==="VIDEO")document.body.classList.remove("spielt")},true);
 function starteHls(v){
  if(v.dataset.bereit){v.play().catch(()=>{});return}v.dataset.bereit="1";
  const los=()=>v.play().catch(()=>{});
